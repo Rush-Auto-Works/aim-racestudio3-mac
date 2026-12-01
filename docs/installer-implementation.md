@@ -54,7 +54,7 @@ dialog; helper `die()`; every Wine call wrapped (see `run_wine`).
 
 Constants (from `pins.env`):
 ```
-WINE_PINNED_URL="https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.9/wine-staging-11.9-osx64.tar.xz"
+WINE_PINNED_URL="https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.9/wine-staging-11.9-macos-x64.tar.xz"
 WINE_PINNED_SIZE=...          # bytes, asserted after download
 RS3_PINNED_VER="3.83.20"      # verified-silent version
 RS3_PINNED_URL="https://www.aim-sportline.com/.../RaceStudio3-64_38320_..._145224.exe"

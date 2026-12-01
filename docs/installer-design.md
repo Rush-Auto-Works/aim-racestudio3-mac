@@ -44,7 +44,7 @@ Inside `~/Library/Application Support/RaceStudio3/`: `wine/`, `prefix/`, `instal
 bundles call). `~/Applications` is `mkdir -p`'d (it doesn't exist by default).
 
 ## Pinning & acquisition (reviewers: do NOT default to "latest")
-- **Wine:** default = **pinned, verified** `wine-staging-11.9-osx64.tar.xz` with its recorded
+- **Wine:** default = **pinned, verified** `wine-staging-11.9-macos-x64.tar.xz` with its recorded
   **size** (and sha256 if obtainable). `--latest` is opt-in and prints "unverified". After
   extraction, **glob** for the binary (`find … -path '*/bin/wine' -name wine`) — never
   hardcode the `Wine Staging.app/...` path (it already changed once: `wine` vs `wine64`).
@@ -53,7 +53,7 @@ bundles call). `~/Applications` is `mkdir -p`'d (it doesn't exist by default).
   `~/Downloads`, then open the AiM page and wait for the user to download, then re-detect.
 - **All scraped/fetched strings** (version, asset name) are **validated against strict
   regexes** before touching a filename, URL, or command — e.g. version `^[0-9]+(\.[0-9]+){1,3}$`,
-  asset `^wine-(staging|devel|stable)-[0-9.]+-osx64\.tar\.xz$`. Reject otherwise. Use **array
+  asset `^wine-(staging|devel|stable)-[0-9.]+-macos-x64\.tar\.xz$`. Reject otherwise. Use **array
   argv**, never built command strings. No `eval`.
 - **Downloads** go to `*.partial`, are **size-verified**, then atomically `mv`'d into place.
   `curl` only resumes after confirming the partial matches expected size; otherwise restart.
