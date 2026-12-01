@@ -14,6 +14,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- **Frees disk space.** Each update used to leave the previous RaceStudio 3 installer behind (about
+  300 MB each), and installs from before the app carried its own engine kept an unused 684 MB copy.
+  Both are now removed after a successful install. The app itself is about 190 MB smaller: it no
+  longer ships Wine's GStreamer media framework, which RaceStudio 3 doesn't use.
+
 ## [3.85.18-1] — 2026-12-01
 
 - **Updates the bundled RaceStudio 3 from 3.85.02 to 3.85.18** (AiM release of Nov 23rd, 2026).
