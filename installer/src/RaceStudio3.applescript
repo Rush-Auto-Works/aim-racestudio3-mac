@@ -167,11 +167,13 @@ on launchRS3()
 	-- up must never kill the live session):
 	--  1. wineserver -k clears STALE Wine sessions (crash/force-quit leftovers hold the prefix
 	--     lock and make the next launch hang at graphics init — on-device finding 2026-06-08).
-	--  2. Refresh the prefix's copied ws2_32.dll AND wlanapi.dll from the bundle if
+	--  2. Refresh the prefix's copied ws2_32.dll, wlanapi.dll AND sechost.dll from the bundle if
 	--     they differ. Wine copies builtins into the prefix at CREATION time only, so an upgraded
 	--     app left the OLD unpatched DLLs in system32/syswow64 and the WiFi redirect/synthetic-
 	--     interface never ran (2026-06-09 / 2026-06-11). RS3 loads from the prefix copy, so it
 	--     must be refreshed.
+	--  2b. Remove the empty mode-000 .aim-extract-* dirs RS3 3.85 left in temp/overlay while the
+	--     sechost OWNER RIGHTS bug made its resource extraction fail. rmdir only removes empty dirs.
 	--  3. Force VLC's software (wingdi) video output for the lap-compare videos. RS3 plays them
 	--     through an embedded libVLC; under Wine on Apple Silicon, wined3d can't create a D3D11
 	--     device, so VLC's direct3d11 vout never opens, the direct3d9 vout shrinks the 2nd compare
@@ -188,13 +190,15 @@ on launchRS3()
 		quoted form of (res & "/wine/bin/wineserver") & " -k 2>/dev/null; " & ¬
 		quoted form of (res & "/wine/bin/wineserver") & " -w 2>/dev/null; " & ¬
 		"for p in 'x86_64-windows system32' 'i386-windows syswow64'; do set -- $p; " & ¬
-		"for dll in ws2_32 wlanapi; do " & ¬
+		"for dll in ws2_32 wlanapi sechost; do " & ¬
 		"s=" & quoted form of (res & "/wine/lib/wine") & "/$1/$dll.dll; " & ¬
 		"d=" & quoted form of (root & "/prefix/drive_c/windows") & "/$2/$dll.dll; " & ¬
 		"if [ -f \"$s\" ] && [ -f \"$d\" ] && ! cmp -s \"$s\" \"$d\"; then cp -f \"$s\" \"$d\"; fi; done; done; " & ¬
 		"dd=" & quoted form of (root & "/prefix/dosdevices") & "; " & ¬
 		"if [ -L \"$dd/z:\" ] && [ \"$(readlink \"$dd/z:\")\" = / ]; then rm -f \"$dd/z:\" \"$dd/z::\" 2>/dev/null; fi; " & ¬
 		"vp=" & quoted form of (root & "/prefix/drive_c/AIM_SPORT/RaceStudio3/64/plugins") & "; " & ¬
+		"ov=" & quoted form of (root & "/prefix/drive_c/AIM_SPORT/RaceStudio3/temp/overlay") & "; " & ¬
+		"if [ -d \"$ov\" ]; then for d in \"$ov\"/.aim-extract-*; do [ -d \"$d\" ] && chmod 700 \"$d\" && rmdir \"$d\" 2>/dev/null; done; fi; " & ¬
 		"if [ -d \"$vp\" ]; then for vplug in libdirect3d11_plugin libdirect3d9_plugin libgl_plugin libglwin32_plugin libwgl_plugin; do " & ¬
 		"[ -f \"$vp/$vplug.dll\" ] && mv -f \"$vp/$vplug.dll\" \"$vp/$vplug.dll.disabled\"; done; rm -f \"$vp/plugins.dat\" 2>/dev/null; fi; fi; "
 	-- Build the launch command. The trailing bridge loop keeps THIS launcher applet (and its Dock

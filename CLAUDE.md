@@ -197,6 +197,18 @@ This file is constraints, conventions, and hard-won gotchas only.
   same), inline hooks by RS3 (export bytes matched disk), and the HWBKPT hunk in `handle_syscall_trap`.
   To get stacks from a hung RS3, write `attach 0x<pid>` / `bt all` to a file in `drive_c` and run
   `wine winedbg --file 'C:\file'` (the prefix has no `z:`).
+- **RS3 3.85 resource downloads failed until sechost was patched.** Symptom: "Error in download
+  resources file", and RS3's own log (`AIM_SPORT/RaceStudio3/logs/zu_*_AiM_RS3.log`) shows
+  `Overlay resources: extraction failed for '…/temp/<device>/<n>/<device>.zres'` while
+  `temp/overlay/` fills with 64 empty `.aim-extract-*` dirs of mode `d---------` per attempt. The
+  download itself is fine. RS3 creates each extract dir with SDDL `D:P(A;;FA;;;OW)`
+  (`AiMRS3-64-ReleaseU.exe` +0x1518a9b), and Wine's `server/file.c::sd_to_mode` matches ACEs only
+  against Everyone, the token and the owner, never OWNER RIGHTS (S-1-3-4), so the dir gets mode 000
+  and `CreateDirectoryW` fails with access denied. Present on 11.9 and 11.21, not fixed upstream as
+  of 2026-12-01. Fix: `sechost-owner-rights.patch` maps an `OW` ACE trustee to the token user's SID
+  during SDDL parsing (build step 1e2); the launcher's hygiene removes the empty leftovers. **Ruled
+  out, don't retry:** a patched `wineserver` (it must match the staging bundle's client protocol, 971
+  vs 972 from a vanilla build), and GENERIC_ALL mapping (`(A;;GA;;;<user>)` works).
 - **A Mac `DOTNET_ROOT` breaks RS3's .NET Core helper.** Wine passes the Mac environment through, and
   `aim_client/MessageHubPipe.exe` (.NET Core 3.1 apphost) checks `DOTNET_ROOT` before the prefix's
   own runtime in `C:\Program Files\dotnet`. A Homebrew value points it at macOS binaries, so it shows
