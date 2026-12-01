@@ -34,6 +34,16 @@ if [ -f "$REFEXE" ]; then
   assert_false "ledger_verify installed" "installed: unknown version is not satisfied"
 fi
 
+# wine postcondition: it must run AND be the pinned version. A standalone install that already had
+# Wine 11.9 otherwise kept it under RS3 3.85.18, the pair that hangs at startup (issue 89).
+FAKEWINE="$SANDBOX/fakewine"; mkdir -p "$FAKEWINE"
+printf '#!/bin/sh\necho "wine-11.9 (Staging)"\n' > "$FAKEWINE/old"; chmod +x "$FAKEWINE/old"
+printf '#!/bin/sh\necho "wine-%s (Staging)"\n' "$WINE_PINNED_VER" > "$FAKEWINE/pinned"; chmod +x "$FAKEWINE/pinned"
+_SAVED_WINE_BIN="${WINE_BIN:-}"
+WINE_BIN="$FAKEWINE/old";    assert_false "ledger_verify wine" "wine: an engine older than the pin is not satisfied"
+WINE_BIN="$FAKEWINE/pinned"; assert_true  "ledger_verify wine" "wine: the pinned engine is satisfied"
+WINE_BIN="$_SAVED_WINE_BIN"
+
 # prefix postcondition
 assert_false "ledger_verify prefix" "prefix: rejects empty"
 mkdir -p "$PREFIX/drive_c/windows"; : > "$PREFIX/system.reg"

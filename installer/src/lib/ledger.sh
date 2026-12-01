@@ -16,8 +16,14 @@ ledger_verify() {
       # Intel Macs: trivially satisfied. Apple Silicon: x86-64 must run.
       [ "$(uname -m)" != "arm64" ] || arch -x86_64 /usr/bin/true 2>/dev/null ;;
     wine)
-      [ -n "${WINE_BIN:-}" ] && [ -x "${WINE_BIN:-/nonexistent}" ] \
-        && arch -x86_64 "$WINE_BIN" --version >/dev/null 2>&1 ;;
+      # Runs AND is the pinned version: a standalone install that already had an older Wine must
+      # not keep it (11.9 hangs RS3 3.85 at startup, issue 89). `wine --version` prints
+      # "wine-<ver> (Staging)".
+      [ -n "${WINE_BIN:-}" ] && [ -x "${WINE_BIN:-/nonexistent}" ] || return 1
+      case "$(arch -x86_64 "$WINE_BIN" --version 2>/dev/null)" in
+        "wine-$WINE_PINNED_VER "*|"wine-$WINE_PINNED_VER") return 0 ;;
+        *) return 1 ;;
+      esac ;;
     prefix)
       [ -f "$PREFIX/system.reg" ] && [ -d "$PREFIX/drive_c/windows" ] ;;
     installed)

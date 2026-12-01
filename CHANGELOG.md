@@ -18,7 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Updates the bundled RaceStudio 3 from 3.85.02 to 3.85.18** (AiM release of Nov 23rd, 2026).
   Per AiM's notes: RPM-sensor "Angular Velocity" and the "Shaft RPM" custom sensor now record the
-  right value (they were off by 6x, so remove any math channel that corrected them), conditions ask
+  right value (they were off by 6x; after you transmit the configuration again, remove any math
+  channel that corrected them), conditions ask
   for a new channel when theirs is disabled, a distance tool and scale bar on maps, and faster
   session import and startup.
 - **Updates the Wine engine from 11.9 to 11.21.** This addresses RaceStudio 3 3.85 freezing on its
