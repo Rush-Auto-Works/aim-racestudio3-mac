@@ -29,6 +29,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   it.
 - Wine 11.21 includes its own guard against the track-map drawing loop (issues 29 and 30), so the
   app no longer ships a patched GDI+ library for it.
+- Not yet tested on the new engine: connecting to a dash over Wi-Fi and importing a SmartyCam SD
+  card. Both worked on the previous engine; please report any trouble.
 
 ## [3.85.02-2] — 2026-11-19
 
