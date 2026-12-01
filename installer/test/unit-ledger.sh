@@ -84,7 +84,7 @@ CONFIG_ENV="$STATE_DIR/config.env"
 ledger_mark installed; ledger_mark wine
 ui_persist INSTALLER_EXE "$INSTALLER_CACHE/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"
 : > "$INSTALLER_CACHE/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"
-: > "$INSTALLER_CACHE/wine-staging-11.9-osx64.tar.xz"
+: > "$INSTALLER_CACHE/wine-staging-11.9-macos-x64.tar.xz"
 
 ledger_reset_for_reinstall
 
@@ -92,7 +92,7 @@ assert_false "ledger_has installed" "reset: cleared the installed marker"
 assert_false "ledger_has wine"      "reset: cleared the wine marker"
 assert_false "ui_recall INSTALLER_EXE" "reset: forgot the remembered installer"
 assert_absent "$INSTALLER_CACHE/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"
-assert_file   "$INSTALLER_CACHE/wine-staging-11.9-osx64.tar.xz"
+assert_file   "$INSTALLER_CACHE/wine-staging-11.9-macos-x64.tar.xz"
 assert_eq "$(ui_recall DATA_DIR)" "$DATA_DIR" "reset: kept the user's chosen data folder"
 
 # --- --reinstall keeps the cached installer that IS the current pin (issue #44) -----------------

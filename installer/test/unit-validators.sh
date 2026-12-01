@@ -11,9 +11,10 @@ assert_false "validate_version '11.9; rm'"  "reject injection"
 assert_false "validate_version ''"          "reject empty"
 
 # wine asset
-assert_true  "validate_wine_asset wine-staging-11.9-osx64.tar.xz" "wine staging asset"
-assert_true  "validate_wine_asset wine-stable-10.0-osx64.tar.xz"  "wine stable asset"
-assert_false "validate_wine_asset wine-staging-11.9-osx64.tar.xz.evil" "reject trailing"
+assert_true  "validate_wine_asset wine-staging-11.9-macos-x64.tar.xz" "wine staging asset"
+assert_true  "validate_wine_asset wine-stable-10.0-macos-x64.tar.xz"  "wine stable asset"
+assert_false "validate_wine_asset wine-staging-11.9-macos-x64.tar.xz.evil" "reject trailing"
+assert_false "validate_wine_asset wine-staging-11.9-osx64.tar.xz" "reject Gcenx's retired osx64 name"
 assert_false "validate_wine_asset 'wine-11.tar.xz'"               "reject malformed"
 
 # rs3 asset

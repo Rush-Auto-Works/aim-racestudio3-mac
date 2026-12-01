@@ -19,8 +19,8 @@ validate_version() {  # <s> : e.g. 11.9 or 3.83.20
   printf '%s' "$1" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$'
 }
 
-validate_wine_asset() {  # <s> : wine-staging-11.9-osx64.tar.xz
-  printf '%s' "$1" | grep -Eq '^wine-(staging|devel|stable)-[0-9.]+-osx64\.tar\.xz$'
+validate_wine_asset() {  # <s> : wine-staging-11.9-macos-x64.tar.xz
+  printf '%s' "$1" | grep -Eq '^wine-(staging|devel|stable)-[0-9.]+-macos-x64\.tar\.xz$'
 }
 
 validate_rs3_asset() {  # <s> : RaceStudio3-64_38320_..._145224.exe

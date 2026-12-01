@@ -38,14 +38,14 @@ Gcenx publishes standalone macOS Wine builds as plain `.tar.xz` archives — no 
 dependency, so the direct download is simpler.)
 
 1. **Download a recent build** from
-   <https://github.com/Gcenx/macOS_Wine_builds/releases> — e.g. `wine-staging-11.9-osx64.tar.xz`
+   <https://github.com/Gcenx/macOS_Wine_builds/releases> — e.g. `wine-staging-11.9-macos-x64.tar.xz`
    (or `wine-devel-…`). **Any Wine 10 or newer renders RaceStudio 3 cleanly** — the exact
    version doesn't matter, just grab a current one (we verified 11.9; 10.x is fine too).
    These are Intel builds; they run on Apple Silicon via Rosetta 2.
    ```sh
    cd ~/Downloads
-   curl -fL -O https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.9/wine-staging-11.9-osx64.tar.xz
-   mkdir -p ~/wine11 && tar -xf wine-staging-11.9-osx64.tar.xz -C ~/wine11
+   curl -fL -O https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.9/wine-staging-11.9-macos-x64.tar.xz
+   mkdir -p ~/wine11 && tar -xf wine-staging-11.9-macos-x64.tar.xz -C ~/wine11
    WINE="$HOME/wine11/Wine Staging.app/Contents/Resources/wine/bin/wine"
    ```
    (GStreamer is optional — only needed for in-app video; RaceStudio 3's analysis works
