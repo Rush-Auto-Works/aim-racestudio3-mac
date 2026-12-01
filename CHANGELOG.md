@@ -14,6 +14,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.85.18-1] — 2026-12-01
+
+- **Updates the bundled RaceStudio 3 from 3.85.02 to 3.85.18** (AiM release of Nov 23rd, 2026).
+  Per AiM's notes: RPM-sensor "Angular Velocity" and the "Shaft RPM" custom sensor now record the
+  right value (they were off by 6x; after you transmit the configuration again, remove any math
+  channel that corrected them), conditions ask
+  for a new channel when theirs is disabled, a distance tool and scale bar on maps, and faster
+  session import and startup.
+- **Updates the Wine engine from 11.9 to 11.21.** This addresses RaceStudio 3 3.85 freezing on its
+  splash screen (issues 87 and 89). Wine 11.9's crypto library faulted on every encrypted web
+  response RaceStudio 3 read at startup, and each fault left an internal Wine lock one step further
+  from free, so the next error report RaceStudio 3 wrote waited on that lock forever. Wine 11.21's
+  crypto library does not take that path. 3.85.02 leaked the same lock but had not yet tripped over
+  it.
+- Wine 11.21 includes its own guard against the track-map drawing loop (issues 29 and 30), so the
+  app no longer ships a patched GDI+ library for it.
+- Not yet tested on the new engine: connecting to a dash over Wi-Fi and importing a SmartyCam SD
+  card. Both worked on the previous engine; please report any trouble.
+
 ## [3.85.02-2] — 2026-11-19
 
 - **Addresses RaceStudio 3 3.85 hanging at "Managing Web Controls"** on launch (issue 87). The

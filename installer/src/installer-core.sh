@@ -235,6 +235,10 @@ phase_download_wine() {
   download_verified "$WINE_PINNED_URL" "$tarball" "$WINE_PINNED_SIZE" "$WINE_PINNED_SHA256" "$WINE_DOWNLOAD_TIMEOUT" \
     || die "Couldn't download Wine. Check your internet connection and try again."
 
+  # An engine from an older pin is replaced, not unpacked over: a leftover tree would keep its
+  # bin/wine first in find_wine_binary's glob. WINE_ROOT is INSTALL_ROOT/wine here (the bundled
+  # case returned above), so this never touches the app bundle.
+  rm -rf "$WINE_ROOT"
   mkdir -p "$WINE_ROOT"
   watchdog 600 tar -xJf "$tarball" -C "$WINE_ROOT" || die "Couldn't unpack Wine."
   # quarantine removal scoped to the wine dir only
