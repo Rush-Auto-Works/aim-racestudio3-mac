@@ -200,7 +200,8 @@ This file is constraints, conventions, and hard-won gotchas only.
 - **RS3 3.85 resource downloads failed until sechost was patched.** Symptom: "Error in download
   resources file", and RS3's own log (`AIM_SPORT/RaceStudio3/logs/zu_*_AiM_RS3.log`) shows
   `Overlay resources: extraction failed for '…/temp/<device>/<n>/<device>.zres'` while
-  `temp/overlay/` fills with 64 empty `.aim-extract-*` dirs of mode `d---------` per attempt. The
+  `temp/overlay/` (and `tracks_updates/Tracks/` for track updates) fills with empty `.aim-extract-*`
+  dirs of mode `d---------`, 64 per attempt for overlays. The
   download itself is fine. RS3 creates each extract dir with SDDL `D:P(A;;FA;;;OW)`
   (`AiMRS3-64-ReleaseU.exe` +0x1518a9b), and Wine's `server/file.c::sd_to_mode` matches ACEs only
   against Everyone, the token and the owner, never OWNER RIGHTS (S-1-3-4), so the dir gets mode 000

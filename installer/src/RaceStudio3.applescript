@@ -172,8 +172,9 @@ on launchRS3()
 	--     app left the OLD unpatched DLLs in system32/syswow64 and the WiFi redirect/synthetic-
 	--     interface never ran (2026-06-09 / 2026-06-11). RS3 loads from the prefix copy, so it
 	--     must be refreshed.
-	--  2b. Remove the empty mode-000 .aim-extract-* dirs RS3 3.85 left in temp/overlay while the
-	--     sechost OWNER RIGHTS bug made its resource extraction fail. rmdir only removes empty dirs.
+	--  2b. Remove the empty mode-000 .aim-extract-* dirs RS3 3.85 left (temp/overlay for dash
+	--     resources, tracks_updates/Tracks for tracks) while the sechost OWNER RIGHTS bug made its
+	--     extraction fail. rmdir only removes empty dirs; find doesn't follow the user-data symlink.
 	--  3. Force VLC's software (wingdi) video output for the lap-compare videos. RS3 plays them
 	--     through an embedded libVLC; under Wine on Apple Silicon, wined3d can't create a D3D11
 	--     device, so VLC's direct3d11 vout never opens, the direct3d9 vout shrinks the 2nd compare
@@ -197,8 +198,8 @@ on launchRS3()
 		"dd=" & quoted form of (root & "/prefix/dosdevices") & "; " & ¬
 		"if [ -L \"$dd/z:\" ] && [ \"$(readlink \"$dd/z:\")\" = / ]; then rm -f \"$dd/z:\" \"$dd/z::\" 2>/dev/null; fi; " & ¬
 		"vp=" & quoted form of (root & "/prefix/drive_c/AIM_SPORT/RaceStudio3/64/plugins") & "; " & ¬
-		"ov=" & quoted form of (root & "/prefix/drive_c/AIM_SPORT/RaceStudio3/temp/overlay") & "; " & ¬
-		"if [ -d \"$ov\" ]; then for d in \"$ov\"/.aim-extract-*; do [ -d \"$d\" ] && chmod 700 \"$d\" && rmdir \"$d\" 2>/dev/null; done; fi; " & ¬
+		"ov=" & quoted form of (root & "/prefix/drive_c/AIM_SPORT/RaceStudio3") & "; " & ¬
+		"[ -d \"$ov\" ] && find \"$ov\" -maxdepth 3 -type d -name '.aim-extract-*' -exec chmod 700 {} + -exec rmdir {} + 2>/dev/null; " & ¬
 		"if [ -d \"$vp\" ]; then for vplug in libdirect3d11_plugin libdirect3d9_plugin libgl_plugin libglwin32_plugin libwgl_plugin; do " & ¬
 		"[ -f \"$vp/$vplug.dll\" ] && mv -f \"$vp/$vplug.dll\" \"$vp/$vplug.dll.disabled\"; done; rm -f \"$vp/plugins.dat\" 2>/dev/null; fi; fi; "
 	-- Build the launch command. The trailing bridge loop keeps THIS launcher applet (and its Dock

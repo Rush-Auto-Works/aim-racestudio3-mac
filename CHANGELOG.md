@@ -30,7 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   it.
 - Wine 11.21 includes its own guard against the track-map drawing loop (issues 29 and 30), so the
   app no longer ships a patched GDI+ library for it.
-- **Dash resource downloads install again** ("Error in download resources file"). RaceStudio 3 3.85
+- **Dash resource and track downloads install again** ("Error in download resources file"). RaceStudio 3 3.85
   unpacks downloaded resources into a private temporary folder, and Wine created that folder with
   no permissions at all, so the unpack failed every time. The app now ships a patched Wine security
   library that gives the folder to its owner, and clears out the empty folders the failed attempts
