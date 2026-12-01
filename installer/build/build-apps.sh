@@ -92,6 +92,12 @@ rm -rf "$TMPW"
 # RS3 is native + CEF — it never uses .NET (Wine-Mono) or the HTML engine (Wine-Gecko), and we
 # disable both via WINEDLLOVERRIDES anyway. Dropping them cuts ~290 MB from the bundle.
 rm -rf "$RES/wine/share/wine/gecko" "$RES/wine/share/wine/mono" 2>/dev/null || true
+# GStreamer.framework (159 MB, new in the Gcenx 11.20+ bundle) only feeds winegstreamer's
+# DirectShow/Media Foundation decoders. RS3 plays video through its own libVLC, and the 11.9 bundle
+# that shipped before had no GStreamer at all, so without it winegstreamer.so fails to load the way
+# it always did. ICU (31 MB) is linked by nothing in the bundle.
+rm -rf "$RES/wine/lib/GStreamer.framework" 2>/dev/null || true
+rm -f "$RES/wine/lib"/libicu*.dylib 2>/dev/null || true
 [ -x "$RES/wine/bin/wine" ] && say "bundled wine: Contents/Resources/wine/bin/wine" || { echo "bundled wine missing"; exit 1; }
 
 # ---- 1c. rebrand the Wine app menu to "RaceStudio 3" ----------------------------------------

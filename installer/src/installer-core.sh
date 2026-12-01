@@ -450,6 +450,7 @@ UNINST
 
 phase_done() {
   ui_progress 8 8 "Done."
+  [ "$DRY_RUN" = 1 ] || prune_install_cache
   ui_say "RaceStudio 3 is installed."
   ui_say "  • Apps:   $APPS_DIR  (RaceStudio 3, Import, Uninstall)"
   ui_say "  • Engine: $INSTALL_ROOT"
