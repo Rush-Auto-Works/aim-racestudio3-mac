@@ -206,6 +206,16 @@ run_prune
 [ -e "$PR_PIN" ] && ok "prune: keeps the current installer" || bad "prune: removed the current installer"
 [ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
 [ -x "$PR_BUNDLE/wine" ] && ok "prune: bundled Wine untouched" || bad "prune: bundled Wine removed"
+# Only a browser-dedup copy of the current installer is cached: still a verified pin, so prune runs.
+PR_DEDUP="$PR_SUP/installer/${PR_PIN_NAME%.exe} (1).exe"; mv "$PR_PIN" "$PR_DEDUP"
+: > "$PR_OLD"; mkdir -p "$PR_SUP/wine/bin"
+printf 'pinned-pay' > "$PR_DEDUP"
+run_prune
+[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && [ -e "$PR_DEDUP" ] && ok "prune: waits while a dedup-named copy is partial" || bad "prune: pruned during a partial dedup copy"
+printf 'pinned-payload' > "$PR_DEDUP"
+run_prune
+[ ! -e "$PR_OLD" ] && [ ! -e "$PR_SUP/wine" ] && ok "prune: runs when only a dedup-named current installer is cached" || bad "prune: skipped with a dedup-named installer"
+[ -e "$PR_DEDUP" ] && ok "prune: keeps the dedup-named current installer" || bad "prune: removed the dedup-named installer"
 grep -qF 'quoted form of corePath() & " prune' "$SRC_DIR/RaceStudio3.applescript" \
   && ok "applet runs the prune on launch" || bad "applet never runs the prune"
 
