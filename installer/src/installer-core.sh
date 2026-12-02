@@ -616,7 +616,7 @@ case "$ACTION" in
   relocate-data)     phase_relocate_data ;;
   make-launcher)     phase_make_launcher ;;
   done)              phase_done ;;
-  prune)             if ledger_has installed; then prune_install_cache; fi ;;
+  prune)             if [ "$DRY_RUN" != 1 ] && ledger_has installed; then prune_install_cache; fi ;;
   repair)            do_repair ;;
   reinstall)         do_reinstall ;;
   import)            do_import ;;

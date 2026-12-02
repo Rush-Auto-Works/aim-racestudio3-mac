@@ -185,6 +185,9 @@ run_prune() { RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DAT
 run_prune
 [ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && ok "prune: leaves an unfinished install alone" || bad "prune: touched an unfinished install"
 mkdir -p "$PR_SUP/state"; : > "$PR_SUP/state/installed.ok"
+RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR="$SBX/Documents/AIM_SPORT" \
+  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$SRC_DIR/installer-core.sh" --dry-run prune >/dev/null 2>&1
+[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && ok "prune: --dry-run deletes nothing" || bad "prune: --dry-run deleted files"
 run_prune
 [ ! -e "$PR_OLD" ] && ok "prune: drops an old installer on launch" || bad "prune: old installer survived"
 [ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
