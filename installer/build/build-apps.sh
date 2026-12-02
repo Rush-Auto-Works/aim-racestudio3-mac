@@ -173,6 +173,33 @@ if [ "$X64_SWAPPED" != 1 ] || [ "$WLAN64_SWAPPED" != 1 ]; then
   say "  (patched Wine DLLs incomplete — WiFi not applied; dev build only)"
 fi
 
+# ---- 1e2. resource downloads: swap in the patched sechost.dll -------------------------------
+# RS3 3.85 extracts downloaded dash resources into a temp dir it creates with the SDDL
+# "D:P(A;;FA;;;OW)" (full access for OWNER RIGHTS). Wine's server maps a DACL to unix mode bits and
+# doesn't recognize S-1-3-4, so the dir is created mode 000, RS3 can't open it, and every download
+# ends in "Error in download resources file". The patched sechost writes the token user's SID for
+# an OW trustee. Same pipeline and swap as 1e.
+swap_winedll sechost x86_64 'AiM owner rights' && SECHOST64_SWAPPED=1 || SECHOST64_SWAPPED=0
+swap_winedll sechost i386   'AiM owner rights' || true   # 32-bit is best-effort (RS3 main is 64-bit)
+if [ "$SECHOST64_SWAPPED" != 1 ]; then
+  if [ "${HARDENED_RUNTIME:-0}" = 1 ]; then
+    echo "missing patched x86_64 sechost.dll at $WINEDLL_DIR — resource downloads fail without it."
+    echo "run: bash installer/bridge/wine-patch/build-wine-dlls.sh"; exit 1
+  fi
+  say "  (patched sechost.dll absent — resource downloads will fail; dev build only)"
+fi
+
+# Release builds: confirm the bundle now holds every patched Wine DLL. This checks the result, not
+# the swap calls, so a swap that is skipped by control flow fails the build instead of shipping a
+# stock DLL (v3.85.18-1 test DMG shipped stock sechost.dll this way).
+if [ "${HARDENED_RUNTIME:-0}" = 1 ]; then
+  for want in "ws2_32:AiM: redirecting" "wlanapi:AiM synthetic" "sechost:AiM owner rights"; do
+    dll="${want%%:*}"; marker="${want#*:}"
+    strings "$RES/wine/lib/wine/x86_64-windows/$dll.dll" | grep -F "$marker" >/dev/null \
+      || { echo "bundle x86_64-windows/$dll.dll is not the patched build (no '$marker')" >&2; exit 1; }
+  done
+fi
+
 # ---- 1f. USB (WinUSB) support: add the libusb-backed wineusb bus driver ----------------------
 # AiM devices (notably the USB-only PDM) are vendor-class WinUSB (Class=USBDevice, VID 0x11CC). RS3
 # opens them via WinUsb_Initialize -> winusb.dll (already bundled) -> wineusb.sys, the raw-USB *bus*

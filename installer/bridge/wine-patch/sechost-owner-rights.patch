@@ -1,0 +1,42 @@
+--- a/dlls/sechost/security.c	2026-12-01 12:55:52
++++ b/dlls/sechost/security.c	2026-12-01 12:55:53
+@@ -958,6 +958,30 @@
+ 
+     *string_ptr = string;
+     return rights;
++}
++
++/* AiM owner rights: an ACE trustee of "OW" (OWNER RIGHTS, S-1-3-4) means "the object's owner".
++ * Wine's server maps a DACL to unix mode bits by matching each ACE against Everyone, the token
++ * and the owner, and S-1-3-4 matches none of them, so RS3 3.85's extract directory, created with
++ * "D:P(A;;FA;;;OW)", gets mode 000 and can't be opened. Everything this process creates is owned
++ * by its token user, so write that SID instead. ConvertStringSidToSid keeps returning S-1-3-4. */
++static BOOL parse_ace_sid( const WCHAR *string, const WCHAR **end, SID *sid, DWORD *size )
++{
++    const WCHAR *s = string;
++    BYTE buffer[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
++    TOKEN_USER *user = (TOKEN_USER *)buffer;
++    DWORD len;
++
++    while (*s == ' ') s++;
++    if (wcsnicmp( s, L"OW", 2 ) || (s[2] != ')' && s[2] != ' ') ||
++        !GetTokenInformation( GetCurrentProcessToken(), TokenUser, buffer, sizeof(buffer), &len ))
++        return parse_sid( string, end, sid, size );
++
++    TRACE( "AiM owner rights: OW -> token user\n" );
++    *size = GetLengthSid( user->User.Sid );
++    if (sid) CopySid( *size, sid, user->User.Sid );
++    if (end) *end = s + 2;
++    return TRUE;
+ }
+ 
+ static BOOL parse_acl( const WCHAR *string, DWORD *flags, ACL *acl, DWORD *ret_size )
+@@ -1030,7 +1054,7 @@
+         string++;
+ 
+         /* Parse ACE account sid */
+-        if (!parse_sid( string, &string, ace ? (SID *)&ace->SidStart : NULL, &sidlen ))
++        if (!parse_ace_sid( string, &string, ace ? (SID *)&ace->SidStart : NULL, &sidlen ))
+             goto err;
+ 
+         while (*string == ' ')

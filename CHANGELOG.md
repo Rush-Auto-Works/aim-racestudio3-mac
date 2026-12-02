@@ -30,6 +30,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   it.
 - Wine 11.21 includes its own guard against the track-map drawing loop (issues 29 and 30), so the
   app no longer ships a patched GDI+ library for it.
+- **Dash resource downloads install again** ("Error in download resources file"; tested on a Mac
+  with RaceStudio 3 3.85.18). RaceStudio 3 3.85 unpacks downloaded resources into a private temporary folder, and Wine created that folder with
+  no permissions at all, so the unpack failed every time. The app now ships a patched Wine security
+  library that gives the folder to its owner, and the launcher clears out the empty folders the
+  failed attempts left behind. Track updates unpack the same way but have not been tested.
 - Not yet tested on the new engine: connecting to a dash over Wi-Fi and importing a SmartyCam SD
   card. Both worked on the previous engine; please report any trouble.
 
