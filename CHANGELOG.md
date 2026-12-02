@@ -16,33 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [3.85.18-3] — 2026-12-02
 
-- Same RaceStudio 3 (3.85.18) and Wine (11.21) as 3.85.18-2.
-- **Safer removal.** Before the installer, reinstall or uninstall removes a folder, it checks the
-  path. The path must include a RaceStudio 3 folder (`RaceStudio3`, `AiM`, `AIM_SPORT`, or a
-  RaceStudio 3 app), and it is never your home folder or its Documents, Desktop, Downloads, Library
-  or Applications folders. Uninstall checks every folder before it stops anything; if one is refused,
-  nothing is removed and it says why.
-
-## [3.85.18-2] — 2026-12-02
-
-- Same RaceStudio 3 (3.85.18) and Wine (11.21) as 3.85.18-1.
-- **Frees disk space.** Each update used to leave the previous RaceStudio 3 installer behind (about
-  300 MB each), and installs from before the app carried its own engine kept an unused 684 MB copy.
-  The app now moves both to the Trash when it opens (macOS 15 and later; older macOS leaves them in
-  place), keeping only the installer for the current version. Empty the Trash to get the space
-  back, or use Put Back if you want a file again. The cleanup only touches RaceStudio 3's own
-  folder in Application Support. The
-  app itself is about 195 MB smaller: it no longer ships Wine's GStreamer media framework, which
-  RaceStudio 3 doesn't use. Lap-compare video and resource downloads were tested on this build.
-
-## [3.85.18-1] — 2026-12-01
-
 - **Updates the bundled RaceStudio 3 from 3.85.02 to 3.85.18** (AiM release of Nov 23rd, 2026).
   Per AiM's notes: RPM-sensor "Angular Velocity" and the "Shaft RPM" custom sensor now record the
   right value (they were off by 6x; after you transmit the configuration again, remove any math
-  channel that corrected them), conditions ask
-  for a new channel when theirs is disabled, a distance tool and scale bar on maps, and faster
-  session import and startup.
+  channel that corrected them), conditions ask for a new channel when theirs is disabled, a
+  distance tool and scale bar on maps, and faster session import and startup.
 - **Updates the Wine engine from 11.9 to 11.21.** This addresses RaceStudio 3 3.85 freezing on its
   splash screen (issues 87 and 89). Wine 11.9's crypto library faulted on every encrypted web
   response RaceStudio 3 read at startup, and each fault left an internal Wine lock one step further
@@ -52,12 +30,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Wine 11.21 includes its own guard against the track-map drawing loop (issues 29 and 30), so the
   app no longer ships a patched GDI+ library for it.
 - **Dash resource downloads install again** ("Error in download resources file"; tested on a Mac
-  with RaceStudio 3 3.85.18). RaceStudio 3 3.85 unpacks downloaded resources into a private temporary folder, and Wine created that folder with
-  no permissions at all, so the unpack failed every time. The app now ships a patched Wine security
-  library that gives the folder to its owner, and the launcher clears out the empty folders the
-  failed attempts left behind. Track updates unpack the same way but have not been tested.
-- Not yet tested on the new engine: connecting to a dash over Wi-Fi and importing a SmartyCam SD
-  card. Both worked on the previous engine; please report any trouble.
+  with RaceStudio 3 3.85.18). RaceStudio 3 3.85 unpacks downloaded resources into a private
+  temporary folder, and Wine created that folder with no permissions at all, so the unpack failed
+  every time. The app now ships a patched Wine security library that gives the folder to its owner,
+  and the launcher clears out the empty folders the failed attempts left behind. Track updates unpack the same way but have not been tested.
+- **Frees disk space.** Each update used to leave the previous RaceStudio 3 installer behind (about
+  300 MB each), and installs from before the app carried its own engine kept an unused 684 MB copy.
+  The app now moves both to the Trash when it opens (macOS 15 and later; older macOS leaves them in
+  place), keeping only the installer for the current version. Empty the Trash to get the space
+  back, or use Put Back if you want a file again. The cleanup only touches RaceStudio 3's own
+  folder in Application Support. The app itself is about 195 MB smaller: it no longer ships Wine's
+  GStreamer media framework, which RaceStudio 3 doesn't use.
+- **Safer removal.** Before the installer, reinstall or uninstall removes a folder, it checks the
+  path. The path must include a RaceStudio 3 folder (`RaceStudio3`, `AiM`, `AIM_SPORT`, or a
+  RaceStudio 3 app), and it is never your home folder or its Documents, Desktop, Downloads, Library
+  or Applications folders. Uninstall checks every folder before it stops anything; if one is refused,
+  nothing is removed and it says why.
+- Tested on this build: lap-compare video and dash resource downloads. Not yet tested on the new
+  engine: connecting to a dash over Wi-Fi and importing a SmartyCam SD card. Both worked on the
+  previous engine; please report any trouble.
 
 ## [3.85.02-2] — 2026-11-19
 
