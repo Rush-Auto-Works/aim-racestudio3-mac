@@ -174,22 +174,36 @@ RS3_APP_SUPPORT="$SBX/app-support" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR
 
 # A same-version app upgrade never re-runs the install phases, so the cache prune in phase_done
 # never ran for it: a long-time install kept ~3 GB of old installers and a 684 MB unused engine
-# after upgrading (2026-12-01). The applet runs `installer-core.sh prune` on every launch; it acts
-# only on a finished install.
+# after upgrading (2026-12-01). The applet runs `installer-core.sh prune` on every launch. It acts
+# only on a finished install whose current pinned installer is cached and verified, so it can't
+# delete that installer while an acquire is still copying it. The core reads a fixed pins.env, so
+# run a copy of src/ with pins that match a small fixture.
+PR_SRC="$SBX/prune-src"; cp -R "$SRC_DIR" "$PR_SRC"
 PR_SUP="$SBX/prune-support"; PR_BUNDLE="$SBX/prune-app/wine/bin"
 mkdir -p "$PR_SUP/installer" "$PR_SUP/wine/bin" "$PR_BUNDLE"
 printf '#!/bin/sh\n' > "$PR_BUNDLE/wine"; chmod +x "$PR_BUNDLE/wine"
+PR_PIN_NAME="$(sed -nE 's/^RS3_PINNED_FILE="(.*)"/\1/p' "$SRC_DIR/pins.env")"
+PR_PIN="$PR_SUP/installer/$PR_PIN_NAME"
+printf 'pinned-payload' > "$PR_PIN"
+PR_SIZE="$(stat -f %z "$PR_PIN")"; PR_SHA="$(shasum -a 256 "$PR_PIN" | cut -d' ' -f1)"
+sed -E "s/^RS3_PINNED_SIZE=.*/RS3_PINNED_SIZE=$PR_SIZE/; s/^RS3_PINNED_SHA256=.*/RS3_PINNED_SHA256=\"$PR_SHA\"/" \
+  "$SRC_DIR/pins.env" > "$PR_SRC/pins.env.new" && mv "$PR_SRC/pins.env.new" "$PR_SRC/pins.env"
 PR_OLD="$PR_SUP/installer/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"; : > "$PR_OLD"
 run_prune() { RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR="$SBX/Documents/AIM_SPORT" \
-  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$SRC_DIR/installer-core.sh" prune >/dev/null 2>&1; }
+  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$PR_SRC/installer-core.sh" "$@" prune >/dev/null 2>&1; }
+untouched() { [ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && [ -e "$PR_PIN" ]; }
 run_prune
-[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && ok "prune: leaves an unfinished install alone" || bad "prune: touched an unfinished install"
+untouched && ok "prune: leaves an unfinished install alone" || bad "prune: touched an unfinished install"
 mkdir -p "$PR_SUP/state"; : > "$PR_SUP/state/installed.ok"
-RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR="$SBX/Documents/AIM_SPORT" \
-  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$SRC_DIR/installer-core.sh" --dry-run prune >/dev/null 2>&1
-[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && ok "prune: --dry-run deletes nothing" || bad "prune: --dry-run deleted files"
+run_prune --dry-run
+untouched && ok "prune: --dry-run deletes nothing" || bad "prune: --dry-run deleted files"
+printf 'pinned-pay' > "$PR_PIN"
+run_prune
+untouched && ok "prune: waits while the pinned installer is still being copied" || bad "prune: pruned during a partial copy"
+printf 'pinned-payload' > "$PR_PIN"
 run_prune
 [ ! -e "$PR_OLD" ] && ok "prune: drops an old installer on launch" || bad "prune: old installer survived"
+[ -e "$PR_PIN" ] && ok "prune: keeps the current installer" || bad "prune: removed the current installer"
 [ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
 [ -x "$PR_BUNDLE/wine" ] && ok "prune: bundled Wine untouched" || bad "prune: bundled Wine removed"
 grep -qF 'quoted form of corePath() & " prune' "$SRC_DIR/RaceStudio3.applescript" \
