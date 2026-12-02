@@ -222,8 +222,11 @@ on launchRS3()
 	-- (including --disable-gpu-compositing, issue #37, and --log-severity=disable, issue #87) and the
 	-- full reasoning.
 	set bridgeWait to "self_asn=\"$(/usr/bin/lsappinfo front)\"; for _i in $(seq 1 32); do f=\"$(/usr/bin/lsappinfo front)\"; if [ \"$f\" != \"$self_asn\" ]; then case \"$(/usr/bin/lsappinfo info -only name \"$f\" 2>/dev/null)\" in *RaceStudio*) break ;; esac; fi; /bin/sleep 0.25; done; /usr/bin/pgrep -f AiMRS3-64 >/dev/null 2>&1 || exit 1"
+	-- A same-version app upgrade skips the install phases, so the cache prune in phase_done never
+	-- runs for it. Run it here, detached; the core only acts on a finished install.
+	set prune to "( RS3_SINGLE_APP=1 UI_MODE=applet RS3_WINE_BIN=" & quoted form of wineBin() & " /bin/bash " & quoted form of corePath() & " prune </dev/null >/dev/null 2>&1 & ); "
 	-- The hygiene's wineserver -k/-w need WINEPREFIX to find our session.
-	set sh to "export WINEPREFIX=" & quoted form of (root & "/prefix") & " WINEDEBUG=-all; " & hygiene & ¬
+	set sh to "export WINEPREFIX=" & quoted form of (root & "/prefix") & " WINEDEBUG=-all; " & prune & hygiene & ¬
 		"/usr/bin/open " & quoted form of ((POSIX path of (path to me)) & "Contents/Helpers/RaceStudio 3.app") & " && " & bridgeWait
 	try
 		do shell script sh
@@ -433,7 +436,9 @@ on handleNeeds(coreScript, out)
 		set fp to POSIX path of f
 		set cache to (POSIX path of (path to application support folder from user domain)) & "RaceStudio3/installer/"
 		set dest to cache & (do shell script "basename " & quoted form of fp)
-		do shell script "mkdir -p " & quoted form of cache & " && ditto " & quoted form of fp & " " & quoted form of dest
+		-- Stage the copy outside the cache-prune glob (RaceStudio3-64_*.exe), then rename it into place,
+		-- so a launch-time prune can never see, and delete, a half-copied installer.
+		do shell script "mkdir -p " & quoted form of cache & " && ditto " & quoted form of fp & " " & quoted form of (dest & ".partial") & " && mv -f " & quoted form of (dest & ".partial") & " " & quoted form of dest
 		setConfig(coreScript, "INSTALLER_EXE", dest)
 	else if out contains "NEEDS_CONFIRM: " then
 		set b to button returned of (display dialog "Please confirm to continue." buttons {"Cancel", "Continue"} default button "Continue" with icon caution)

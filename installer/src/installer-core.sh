@@ -599,6 +599,22 @@ do_uninstall() {
   fi
 }
 
+# do_launch_prune : the cache prune the applet runs on every launch. A same-version upgrade never
+# re-runs phase_done, so this is where its stale installers and engine go. It waits until a verified
+# copy of the pinned installer is cached (its own name or a browser-dedup name, the same set
+# acquire accepts). Until then an acquire or the applet's file picker may be copying one into the
+# cache, and pruning mid-copy would delete the partial file. Once one is cached, neither writes.
+do_launch_prune() {
+  [ "$DRY_RUN" = 1 ] && return 0
+  ledger_has installed || return 0
+  local c
+  for c in "$INSTALLER_CACHE/$RS3_PINNED_FILE" "$INSTALLER_CACHE/${RS3_PINNED_FILE%.exe}"?*.exe; do
+    verify_local_asset "$c" "$RS3_PINNED_FILE" "$RS3_PINNED_SIZE" "$RS3_PINNED_SHA256" || continue
+    prune_install_cache
+    return 0
+  done
+}
+
 usage() {
   sed -n '2,20p' "$HERE/installer-core.sh"
 }
@@ -616,6 +632,7 @@ case "$ACTION" in
   relocate-data)     phase_relocate_data ;;
   make-launcher)     phase_make_launcher ;;
   done)              phase_done ;;
+  prune)             do_launch_prune ;;
   repair)            do_repair ;;
   reinstall)         do_reinstall ;;
   import)            do_import ;;

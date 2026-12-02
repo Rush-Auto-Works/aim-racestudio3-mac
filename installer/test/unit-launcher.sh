@@ -172,5 +172,54 @@ RS3_APP_SUPPORT="$SBX/app-support" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR
 # the real ~/Applications must NOT have been touched
 [ ! -e "$HOME/Applications/RaceStudio 3.command" ] || echo "  note: pre-existing real launcher present (not created by this test)"
 
+# A same-version app upgrade never re-runs the install phases, so the cache prune in phase_done
+# never ran for it: a long-time install kept ~3 GB of old installers and a 684 MB unused engine
+# after upgrading (2026-12-01). The applet runs `installer-core.sh prune` on every launch. It acts
+# only on a finished install whose current pinned installer is cached and verified, so it can't
+# delete that installer while an acquire is still copying it. The core reads a fixed pins.env, so
+# run a copy of src/ with pins that match a small fixture.
+PR_SRC="$SBX/prune-src"; cp -R "$SRC_DIR" "$PR_SRC"
+PR_SUP="$SBX/prune-support"; PR_BUNDLE="$SBX/prune-app/wine/bin"
+mkdir -p "$PR_SUP/installer" "$PR_SUP/wine/bin" "$PR_BUNDLE"
+printf '#!/bin/sh\n' > "$PR_BUNDLE/wine"; chmod +x "$PR_BUNDLE/wine"
+PR_PIN_NAME="$(sed -nE 's/^RS3_PINNED_FILE="(.*)"/\1/p' "$SRC_DIR/pins.env")"
+PR_PIN="$PR_SUP/installer/$PR_PIN_NAME"
+printf 'pinned-payload' > "$PR_PIN"
+PR_SIZE="$(stat -f %z "$PR_PIN")"; PR_SHA="$(shasum -a 256 "$PR_PIN" | cut -d' ' -f1)"
+sed -E "s/^RS3_PINNED_SIZE=.*/RS3_PINNED_SIZE=$PR_SIZE/; s/^RS3_PINNED_SHA256=.*/RS3_PINNED_SHA256=\"$PR_SHA\"/" \
+  "$SRC_DIR/pins.env" > "$PR_SRC/pins.env.new" && mv "$PR_SRC/pins.env.new" "$PR_SRC/pins.env"
+PR_OLD="$PR_SUP/installer/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"; : > "$PR_OLD"
+run_prune() { RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR="$SBX/Documents/AIM_SPORT" \
+  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$PR_SRC/installer-core.sh" "$@" prune >/dev/null 2>&1; }
+untouched() { [ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && [ -e "$PR_PIN" ]; }
+run_prune
+untouched && ok "prune: leaves an unfinished install alone" || bad "prune: touched an unfinished install"
+mkdir -p "$PR_SUP/state"; : > "$PR_SUP/state/installed.ok"
+run_prune --dry-run
+untouched && ok "prune: --dry-run deletes nothing" || bad "prune: --dry-run deleted files"
+printf 'pinned-pay' > "$PR_PIN"
+run_prune
+untouched && ok "prune: waits while the pinned installer is still being copied" || bad "prune: pruned during a partial copy"
+printf 'pinned-payload' > "$PR_PIN"
+run_prune
+[ ! -e "$PR_OLD" ] && ok "prune: drops an old installer on launch" || bad "prune: old installer survived"
+[ -e "$PR_PIN" ] && ok "prune: keeps the current installer" || bad "prune: removed the current installer"
+[ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
+[ -x "$PR_BUNDLE/wine" ] && ok "prune: bundled Wine untouched" || bad "prune: bundled Wine removed"
+# Only a browser-dedup copy of the current installer is cached: still a verified pin, so prune runs.
+PR_DEDUP="$PR_SUP/installer/${PR_PIN_NAME%.exe} (1).exe"; mv "$PR_PIN" "$PR_DEDUP"
+: > "$PR_OLD"; mkdir -p "$PR_SUP/wine/bin"
+printf 'pinned-pay' > "$PR_DEDUP"
+run_prune
+[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && [ -e "$PR_DEDUP" ] && ok "prune: waits while a dedup-named copy is partial" || bad "prune: pruned during a partial dedup copy"
+printf 'pinned-payload' > "$PR_DEDUP"
+run_prune
+[ ! -e "$PR_OLD" ] && [ ! -e "$PR_SUP/wine" ] && ok "prune: runs when only a dedup-named current installer is cached" || bad "prune: skipped with a dedup-named installer"
+[ -e "$PR_DEDUP" ] && ok "prune: keeps the dedup-named current installer" || bad "prune: removed the dedup-named installer"
+grep -qF 'quoted form of (dest & ".partial")' "$SRC_DIR/RaceStudio3.applescript" \
+  && ok "picker stages its installer copy outside the prune glob" || bad "picker copies straight to the cache name"
+grep -qF 'quoted form of corePath() & " prune' "$SRC_DIR/RaceStudio3.applescript" \
+  && ok "applet runs the prune on launch" || bad "applet never runs the prune"
+
 echo "unit-launcher: $P passed, $F failed"
 [ "$F" -eq 0 ]
