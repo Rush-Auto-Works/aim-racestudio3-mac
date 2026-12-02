@@ -172,5 +172,25 @@ RS3_APP_SUPPORT="$SBX/app-support" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR
 # the real ~/Applications must NOT have been touched
 [ ! -e "$HOME/Applications/RaceStudio 3.command" ] || echo "  note: pre-existing real launcher present (not created by this test)"
 
+# A same-version app upgrade never re-runs the install phases, so the cache prune in phase_done
+# never ran for it: a long-time install kept ~3 GB of old installers and a 684 MB unused engine
+# after upgrading (2026-12-01). The applet runs `installer-core.sh prune` on every launch; it acts
+# only on a finished install.
+PR_SUP="$SBX/prune-support"; PR_BUNDLE="$SBX/prune-app/wine/bin"
+mkdir -p "$PR_SUP/installer" "$PR_SUP/wine/bin" "$PR_BUNDLE"
+printf '#!/bin/sh\n' > "$PR_BUNDLE/wine"; chmod +x "$PR_BUNDLE/wine"
+PR_OLD="$PR_SUP/installer/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"; : > "$PR_OLD"
+run_prune() { RS3_APP_SUPPORT="$PR_SUP" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR="$SBX/Documents/AIM_SPORT" \
+  RS3_WINE_BIN="$PR_BUNDLE/wine" bash "$SRC_DIR/installer-core.sh" prune >/dev/null 2>&1; }
+run_prune
+[ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && ok "prune: leaves an unfinished install alone" || bad "prune: touched an unfinished install"
+mkdir -p "$PR_SUP/state"; : > "$PR_SUP/state/installed.ok"
+run_prune
+[ ! -e "$PR_OLD" ] && ok "prune: drops an old installer on launch" || bad "prune: old installer survived"
+[ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
+[ -x "$PR_BUNDLE/wine" ] && ok "prune: bundled Wine untouched" || bad "prune: bundled Wine removed"
+grep -qF 'quoted form of corePath() & " prune' "$SRC_DIR/RaceStudio3.applescript" \
+  && ok "applet runs the prune on launch" || bad "applet never runs the prune"
+
 echo "unit-launcher: $P passed, $F failed"
 [ "$F" -eq 0 ]
