@@ -14,6 +14,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- **Safer removal.** Every folder the installer, reinstall or uninstall removes is checked first. It
+  refuses an empty or one-level path, any path with `.` or `..` in it, system folders, and your
+  home, Documents, Desktop, Downloads, Library and Application Support folders. If any path in a
+  removal is refused, nothing is removed.
+
 ## [3.85.18-2] — 2026-12-02
 
 - Same RaceStudio 3 (3.85.18) and Wine (11.21) as 3.85.18-1.
