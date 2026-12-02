@@ -170,6 +170,8 @@ if [ "$X64_SWAPPED" != 1 ] || [ "$WLAN64_SWAPPED" != 1 ]; then
     echo "missing patched x86_64 Wine DLLs at $WINEDLL_DIR — the WiFi redirect is REQUIRED for release."
     echo "run: bash installer/bridge/wine-patch/build-wine-dlls.sh"; exit 1
   fi
+  say "  (patched Wine DLLs incomplete — WiFi not applied; dev build only)"
+fi
 
 # ---- 1e2. resource downloads: swap in the patched sechost.dll -------------------------------
 # RS3 3.85 extracts downloaded dash resources into a temp dir it creates with the SDDL
@@ -186,7 +188,16 @@ if [ "$SECHOST64_SWAPPED" != 1 ]; then
   fi
   say "  (patched sechost.dll absent — resource downloads will fail; dev build only)"
 fi
-  say "  (patched Wine DLLs incomplete — WiFi not applied; dev build only)"
+
+# Release builds: confirm the bundle now holds every patched Wine DLL. This checks the result, not
+# the swap calls, so a swap that is skipped by control flow fails the build instead of shipping a
+# stock DLL (v3.85.18-1 test DMG shipped stock sechost.dll this way).
+if [ "${HARDENED_RUNTIME:-0}" = 1 ]; then
+  for want in "ws2_32:AiM: redirecting" "wlanapi:AiM synthetic" "sechost:AiM owner rights"; do
+    dll="${want%%:*}"; marker="${want#*:}"
+    strings "$RES/wine/lib/wine/x86_64-windows/$dll.dll" | grep -F "$marker" >/dev/null \
+      || { echo "bundle x86_64-windows/$dll.dll is not the patched build (no '$marker')" >&2; exit 1; }
+  done
 fi
 
 # ---- 1f. USB (WinUSB) support: add the libusb-backed wineusb bus driver ----------------------
