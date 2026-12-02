@@ -178,15 +178,18 @@ assert_true "in_test_trash $(basename "$TARBALL")" "prune: the tarball went to t
 # --- path_is_removable / rm_rf_checked: an empty or wrong variable never reaches rm -rf --------
 for bad in "" "/" "//" "relative/dir" "/Applications" "/Applications/" "/Users" "$HOME" "$HOME/" \
            "$HOME/Documents" "$HOME/Documents/" "$HOME/Library" "$HOME/Library/Application Support" \
-           "$HOME/Desktop" "$HOME/Downloads" "$HOME/Applications" "/a/b/../c" "/a/./b" "$HOME//" "/$HOME/Documents"; do
+           "$HOME/Desktop" "$HOME/Downloads" "$HOME/Applications" "/a/b/../c" "/a/./b" "$HOME//" "/$HOME/Documents" "/System/Library" "/usr/local" \
+           "$HOME/Pictures" "$HOME/.ssh" "/Users/someone-else" "/Applications/Safari.app" "/Volumes/Macintosh HD" \
+           "/a/RaceStudio3/../b" "$HOME/Library/Application Support/RaceStudio3/.."; do
   assert_false "path_is_removable '$bad'" "path_is_removable refuses '$bad'"
 done
 for good in "$HOME/Library/Application Support/RaceStudio3" "/Applications/AiM" "$HOME/Documents/AIM_SPORT" \
-            "$HOME/AIM_SPORT" "$INSTALL_ROOT/wine" "$HOME//AIM_SPORT"; do
+            "$HOME/AIM_SPORT" "$INSTALL_ROOT/wine" "$HOME//AIM_SPORT" "/Applications/AiM/RaceStudio 3.app" \
+            "$HOME/Applications/AiM" "/applications/aim" "$HOME/Documents/aim_sport"; do
   assert_true "path_is_removable '$good'" "path_is_removable allows '$good'"
 done
-( HOME=""; path_is_removable "/a/b/c" ) && _fail "path_is_removable allowed a path with HOME unset" || _ok "path_is_removable refuses everything with HOME unset"
-KEEP="$SANDBOX/rmrf-keep"; mkdir -p "$KEEP"
+( HOME=""; path_is_removable "/a/RaceStudio3/c" ) && _fail "path_is_removable allowed a path with HOME unset" || _ok "path_is_removable refuses everything with HOME unset"
+KEEP="$SANDBOX/RaceStudio3/keep"; mkdir -p "$KEEP"
 rm_rf_checked "$KEEP" "" >/dev/null 2>&1
 assert_true "[ -d '$KEEP' ]" "rm_rf_checked deletes nothing when any path is refused"
 rm_rf_checked "$KEEP" >/dev/null 2>&1

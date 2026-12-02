@@ -77,24 +77,30 @@ ledger_reset_for_reinstall() {
 }
 
 # path_is_removable PATH : true only for an absolute path at least two folders deep, with no "."
-# or ".." parts, that is not a system folder or one of the user's top-level folders. Every rm -rf
-# on a path built from a variable goes through rm_rf_checked, so an empty or wrong variable can
-# never expand to "/", the home folder, or ~/Documents.
+# or ".." parts, that sits in a RaceStudio 3 folder (a RaceStudio3, AiM or AIM_SPORT folder, or a
+# "RaceStudio 3" app), and is not a system folder or one of the user's top-level folders. Matching
+# ignores case, as APFS does. Every rm -rf on an install or data path goes through rm_rf_checked,
+# so an empty or wrong variable can't expand to "/", the home folder, or ~/Documents.
 path_is_removable() {
   local p h
-  p="$(printf '%s' "$1" | tr -s /)"; h="$(printf '%s' "${HOME:-}" | tr -s /)"; h="${h%/}"
+  p="$(printf '%s' "$1" | tr -s / | tr '[:upper:]' '[:lower:]')"
+  h="$(printf '%s' "${HOME:-}" | tr -s / | tr '[:upper:]' '[:lower:]')"; h="${h%/}"
   while [ "${#p}" -gt 1 ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
   case "$p" in
     /*/*) ;;
     *) return 1 ;;
   esac
   case "$p/" in */../*|*/./*) return 1 ;; esac
+  case "$p/" in
+    */racestudio3/*|*/aim/*|*/aim_sport/*|*/*"racestudio 3"*.app/*) ;;
+    *) return 1 ;;
+  esac
   case "$p" in
-    /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;;
+    /applications|/users|/library|/system|/private|/tmp|/var|/volumes|/opt|/usr) return 1 ;;
   esac
   [ -n "$h" ] || return 1
   case "$p" in
-    "$h"|"$h/Library"|"$h/Library/Application Support"|"$h/Documents"|"$h/Desktop"|"$h/Downloads"|"$h/Applications") return 1 ;;
+    "$h"|"$h/library"|"$h/library/application support"|"$h/documents"|"$h/desktop"|"$h/downloads"|"$h/applications") return 1 ;;
   esac
   return 0
 }

@@ -426,19 +426,26 @@ write_uninstall_script() {
 ROOT="$INSTALL_ROOT"
 APPS="$APPS_DIR"
 DATA="$DATA_DIR"
-UHOME="$(printf '%s' "${HOME:-}" | tr -s /)"; UHOME="\${UHOME%/}"
-# Runs as admin, so it refuses any path that is empty, relative, shallow, has . or .. parts, or is
-# a system folder or one of the user's top-level folders (same rule as lib/ledger.sh).
+UHOME="$(printf '%s' "${HOME:-}" | tr -s / | tr '[:upper:]' '[:lower:]')"; UHOME="\${UHOME%/}"
+# Runs as admin with HOME baked in at install time (the admin shell's HOME differs). Refuses any
+# path that is empty, relative, shallow, has . or .. parts, is outside a RaceStudio 3 folder, or is
+# a system or top-level user folder (same rule as path_is_removable in lib/ledger.sh).
 removable() {
-  local p; p="\$(printf '%s' "\$1" | tr -s /)"
+  local p; p="\$(printf '%s' "\$1" | tr -s / | tr '[:upper:]' '[:lower:]')"
   while [ "\${#p}" -gt 1 ] && [ "\${p%/}" != "\$p" ]; do p="\${p%/}"; done
   case "\$p" in /*/*) ;; *) return 1 ;; esac
   case "\$p/" in */../*|*/./*) return 1 ;; esac
-  case "\$p" in /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;; esac
+  case "\$p/" in */racestudio3/*|*/aim/*|*/aim_sport/*|*/*"racestudio 3"*.app/*) ;; *) return 1 ;; esac
+  case "\$p" in /applications|/users|/library|/system|/private|/tmp|/var|/volumes|/opt|/usr) return 1 ;; esac
   [ -n "\$UHOME" ] || return 1
-  case "\$p" in "\$UHOME"|"\$UHOME/Library"|"\$UHOME/Library/Application Support"|"\$UHOME/Documents"|"\$UHOME/Desktop"|"\$UHOME/Downloads"|"\$UHOME/Applications") return 1 ;; esac
+  case "\$p" in "\$UHOME"|"\$UHOME/library"|"\$UHOME/library/application support"|"\$UHOME/documents"|"\$UHOME/desktop"|"\$UHOME/downloads"|"\$UHOME/applications") return 1 ;; esac
 }
 REMOVE_DATA=0; [ "\${1:-}" = "--remove-data" ] && REMOVE_DATA=1
+# Check every target before stopping or removing anything: one refused path means nothing changes.
+set -- "\$ROOT" "\$APPS"; [ "\$REMOVE_DATA" = 1 ] && set -- "\$@" "\$DATA"
+for d in "\$@"; do
+  removable "\$d" || { echo "Refusing to remove '\$d': not a RaceStudio 3 folder. Nothing was removed." >&2; exit 1; }
+done
 # stop any Wine first
 WS="\$(find "\$ROOT/wine" -type f -name wineserver -path '*/bin/*' 2>/dev/null | head -1)"
 [ -n "\$WS" ] && WINEPREFIX="\$ROOT/prefix" "\$WS" -k 2>/dev/null || true
@@ -453,13 +460,8 @@ launchctl bootout system/com.rushautoworks.racestudio3.bridge 2>/dev/null || tru
 # /Applications/AiM alive — the folder is exclusively ours (apps + .command). (A previous
 # \`( sleep 2; rm -rf "\$APPS" ) &\` was killed when the admin \`do shell script\` returned, so
 # /Applications/AiM was left behind.)
-# Check every target first: one refused path means nothing is removed.
-set -- "\$ROOT" "\$APPS"; [ "\$REMOVE_DATA" = 1 ] && set -- "\$@" "\$DATA"
-for d in "\$@"; do
-  removable "\$d" || { echo "Refusing to remove '\$d': not a RaceStudio 3 folder. Nothing was removed." >&2; exit 1; }
-done
-rm -rf "\$@" 2>/dev/null || { echo "Couldn't remove every RaceStudio 3 folder." >&2; exit 1; }
-echo "Removed RaceStudio 3.\${REMOVE_DATA:+ (data removed)}"
+rm -rf "\$@" 2>/dev/null || echo "Some RaceStudio 3 files couldn't be removed." >&2
+if [ "\$REMOVE_DATA" = 1 ]; then echo "Removed RaceStudio 3 (data removed)."; else echo "Removed RaceStudio 3."; fi
 UNINST
   chmod +x "$f"
 }
@@ -610,7 +612,9 @@ do_uninstall() {
     "$INSTALL_ROOT/bin/uninstall.sh" "$@"
   else
     wineserver_kill 2>/dev/null || true
-    rm_rf_checked "$INSTALL_ROOT" "$APPS_DIR" || die "Nothing was removed."   # whole AiM folder, incl .DS_Store/Icon
+    path_is_removable "$INSTALL_ROOT" && path_is_removable "$APPS_DIR" \
+      || die "Refusing to remove '$INSTALL_ROOT' or '$APPS_DIR': not a RaceStudio 3 folder. Nothing was removed."
+    rm -rf "$INSTALL_ROOT" "$APPS_DIR" 2>/dev/null || true   # whole AiM folder, incl .DS_Store/Icon
     ui_say "Removed RaceStudio 3 (data in $DATA_DIR kept)."
   fi
 }

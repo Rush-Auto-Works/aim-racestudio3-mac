@@ -63,16 +63,21 @@ assert_file "$FAKEHOME/Documents/keep.txt"
 gen_and_run "$FAKEHOME/x/../" "$FAKEHOME/Documents" "$FAKEHOME" --remove-data
 assert_true "[ -d '$FAKEHOME' ] && [ -f '$FAKEHOME/Documents/keep.txt' ]" "uninstall.sh: .. paths and the home folder are refused"
 # One refused target means nothing goes, and the script fails instead of reporting success.
-mkdir -p "$SANDBOX/engine/prefix"
-( HOME="$FAKEHOME"; INSTALL_ROOT="$SANDBOX/engine"; APPS_DIR="$FAKEHOME/Documents"; DATA_DIR="$FAKEHOME/Documents/AIM_SPORT"; write_uninstall_script )
+mkdir -p "$SANDBOX/RaceStudio3/prefix"
+gen_and_run "$SANDBOX/RaceStudio3" "$FAKEHOME/Documents" "$FAKEHOME/Documents/AIM_SPORT"
 OUT="$(PATH="$SANDBOX/stub:$PATH" bash "$U" 2>&1)"; RC=$?
 assert_true "[ $RC -ne 0 ]" "uninstall.sh: a refused target exits non-zero"
-assert_true "[ -d '$SANDBOX/engine/prefix' ]" "uninstall.sh: a refused target leaves the valid ones too"
+assert_true "[ -d '$SANDBOX/RaceStudio3/prefix' ]" "uninstall.sh: a refused target leaves the valid ones too"
 assert_false "printf '%s' \"\$OUT\" | grep -q 'Removed RaceStudio 3'" "uninstall.sh: no success message after a refusal"
+mkdir -p "$FAKEHOME/Pictures"; : > "$FAKEHOME/Pictures/p.jpg"
+gen_and_run "$SANDBOX/RaceStudio3" "$SANDBOX/AiM" "$FAKEHOME/Pictures" --remove-data
+assert_file "$FAKEHOME/Pictures/p.jpg"
 # A real install still goes: engine, AiM folder, and the data folder when asked.
-mkdir -p "$SANDBOX/engine/prefix" "$SANDBOX/AiM/App.app" "$FAKEHOME/Documents/AIM_SPORT"
-gen_and_run "$SANDBOX/engine" "$SANDBOX/AiM" "$FAKEHOME/Documents/AIM_SPORT" --remove-data
-assert_absent "$SANDBOX/engine"
+gen_and_run "$SANDBOX/RaceStudio3" "$SANDBOX/AiM" "$FAKEHOME/Documents/AIM_SPORT"
+assert_true "PATH='$SANDBOX/stub:$PATH' bash '$U' | grep -qx 'Removed RaceStudio 3.'" "uninstall.sh: says data kept when not asked to remove it"
+mkdir -p "$SANDBOX/RaceStudio3/prefix" "$SANDBOX/AiM/App.app" "$FAKEHOME/Documents/AIM_SPORT"
+gen_and_run "$SANDBOX/RaceStudio3" "$SANDBOX/AiM" "$FAKEHOME/Documents/AIM_SPORT" --remove-data
+assert_absent "$SANDBOX/RaceStudio3"
 assert_absent "$SANDBOX/AiM"
 assert_absent "$FAKEHOME/Documents/AIM_SPORT"
 assert_file "$FAKEHOME/Documents/keep.txt"
