@@ -31,9 +31,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   app no longer ships a patched GDI+ library for it.
 - **Dash resource downloads install again** ("Error in download resources file"; tested on a Mac
   with RaceStudio 3 3.85.18). RaceStudio 3 3.85 unpacks downloaded resources into a private
-  temporary folder, and Wine created that folder with no permissions at all, so the unpack failed every time. The app now ships a patched Wine security
-  library that gives the folder to its owner, and the launcher clears out the empty folders the
-  failed attempts left behind. Track updates unpack the same way but have not been tested.
+  temporary folder, and Wine created that folder with no permissions at all, so the unpack failed
+  every time. The app now ships a patched Wine security library that gives the folder to its owner,
+  and the launcher clears out the empty folders the failed attempts left behind. Track updates unpack the same way but have not been tested.
 - **Frees disk space.** Each update used to leave the previous RaceStudio 3 installer behind (about
   300 MB each), and installs from before the app carried its own engine kept an unused 684 MB copy.
   The app now moves both to the Trash when it opens (macOS 15 and later; older macOS leaves them in
