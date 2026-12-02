@@ -175,6 +175,23 @@ assert_true "in_test_trash wine" "prune: the old engine went to the Trash, not r
 assert_true "in_test_trash $(basename "$OLD1")" "prune: an old installer went to the Trash, not rm"
 assert_true "in_test_trash $(basename "$TARBALL")" "prune: the tarball went to the Trash, not rm"
 
+# --- path_is_removable / rm_rf_checked: an empty or wrong variable never reaches rm -rf --------
+for bad in "" "/" "//" "relative/dir" "/Applications" "/Applications/" "/Users" "$HOME" "$HOME/" \
+           "$HOME/Documents" "$HOME/Documents/" "$HOME/Library" "$HOME/Library/Application Support" \
+           "$HOME/Desktop" "$HOME/Downloads" "$HOME/Applications" "/a/b/../c" "/a/./b" "/a//b"; do
+  assert_false "path_is_removable '$bad'" "path_is_removable refuses '$bad'"
+done
+for good in "$HOME/Library/Application Support/RaceStudio3" "/Applications/AiM" "$HOME/Documents/AIM_SPORT" \
+            "$HOME/AIM_SPORT" "$INSTALL_ROOT/wine"; do
+  assert_true "path_is_removable '$good'" "path_is_removable allows '$good'"
+done
+( HOME=""; path_is_removable "/a/b/c" ) && _fail "path_is_removable allowed a path with HOME unset" || _ok "path_is_removable refuses everything with HOME unset"
+KEEP="$SANDBOX/rmrf-keep"; mkdir -p "$KEEP"
+rm_rf_checked "$KEEP" "" >/dev/null 2>&1
+assert_true "[ -d '$KEEP' ]" "rm_rf_checked deletes nothing when any path is refused"
+rm_rf_checked "$KEEP" >/dev/null 2>&1
+assert_absent "$KEEP"
+
 # --- prune guards: nothing outside the app's own folder, no symlinks, no trash command ------------
 # Each case puts an old installer and an engine at the root it hands the prune, then checks both
 # are still there.

@@ -76,6 +76,38 @@ ledger_reset_for_reinstall() {
   prune_old_installers
 }
 
+# path_is_removable PATH : true only for an absolute path at least two folders deep, with no "."
+# or ".." parts, that is not a system folder or one of the user's top-level folders. Every rm -rf
+# on a path built from a variable goes through rm_rf_checked, so an empty or wrong variable can
+# never expand to "/", the home folder, or ~/Documents.
+path_is_removable() {
+  local p="$1" h="${HOME%/}"
+  while [ "${#p}" -gt 1 ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+  case "$p" in
+    /*/*) ;;
+    *) return 1 ;;
+  esac
+  case "$p/" in */../*|*/./*|*//*) return 1 ;; esac
+  case "$p" in
+    /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;;
+  esac
+  [ -n "$h" ] || return 1
+  case "$p" in
+    "$h"|"$h/Library"|"$h/Library/Application Support"|"$h/Documents"|"$h/Desktop"|"$h/Downloads"|"$h/Applications") return 1 ;;
+  esac
+  return 0
+}
+
+# rm_rf_checked PATH... : rm -rf, but refuses (and deletes nothing) if any path fails
+# path_is_removable.
+rm_rf_checked() {
+  local p
+  for p in "$@"; do
+    path_is_removable "$p" || { ui_warn "Refusing to delete '$p': not a RaceStudio 3 folder."; return 1; }
+  done
+  rm -rf "$@"
+}
+
 # Cache cleanup never deletes: it moves items to the user's Trash, so a wrong call can be put back.
 # It only runs inside the app's own ".../Library/Application Support/RaceStudio3" folder, and with
 # no trash command (macOS before 15) it leaves everything where it is.

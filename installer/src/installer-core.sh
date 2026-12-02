@@ -238,7 +238,7 @@ phase_download_wine() {
   # An engine from an older pin is replaced, not unpacked over: a leftover tree would keep its
   # bin/wine first in find_wine_binary's glob. WINE_ROOT is INSTALL_ROOT/wine here (the bundled
   # case returned above), so this never touches the app bundle.
-  rm -rf "$WINE_ROOT"
+  rm_rf_checked "$WINE_ROOT" || die "Couldn't replace the old Wine engine."
   mkdir -p "$WINE_ROOT"
   watchdog 600 tar -xJf "$tarball" -C "$WINE_ROOT" || die "Couldn't unpack Wine."
   # quarantine removal scoped to the wine dir only
@@ -341,13 +341,13 @@ phase_make_launcher() {
 
   # If the applet bundled prebuilt (notarized) launcher/uninstaller apps, copy them in.
   if [ -n "${LAUNCHER_APP_SRC:-}" ] && [ -d "$LAUNCHER_APP_SRC" ]; then
-    rm -rf "$LAUNCHER_APP"; ditto "$LAUNCHER_APP_SRC" "$LAUNCHER_APP"
+    rm_rf_checked "$LAUNCHER_APP" && ditto "$LAUNCHER_APP_SRC" "$LAUNCHER_APP"
   fi
   if [ -n "${UNINSTALL_APP_SRC:-}" ] && [ -d "$UNINSTALL_APP_SRC" ]; then
-    rm -rf "$UNINSTALL_APP"; ditto "$UNINSTALL_APP_SRC" "$UNINSTALL_APP"
+    rm_rf_checked "$UNINSTALL_APP" && ditto "$UNINSTALL_APP_SRC" "$UNINSTALL_APP"
   fi
   if [ -n "${IMPORT_APP_SRC:-}" ] && [ -d "$IMPORT_APP_SRC" ]; then
-    rm -rf "$IMPORT_APP"; ditto "$IMPORT_APP_SRC" "$IMPORT_APP"
+    rm_rf_checked "$IMPORT_APP" && ditto "$IMPORT_APP_SRC" "$IMPORT_APP"
   fi
   # Standalone fallback (no applet): a .command that calls launch.sh.
   # Skipped in single-app mode (the RaceStudio 3.app IS the launcher).
@@ -426,6 +426,18 @@ write_uninstall_script() {
 ROOT="$INSTALL_ROOT"
 APPS="$APPS_DIR"
 DATA="$DATA_DIR"
+UHOME="${HOME%/}"
+# Runs as admin, so it refuses any path that is empty, relative, shallow, has . or .. parts, or is
+# a system folder or one of the user's top-level folders (same rule as lib/ledger.sh).
+removable() {
+  local p="\$1"
+  while [ "\${#p}" -gt 1 ] && [ "\${p%/}" != "\$p" ]; do p="\${p%/}"; done
+  case "\$p" in /*/*) ;; *) return 1 ;; esac
+  case "\$p/" in */../*|*/./*|*//*) return 1 ;; esac
+  case "\$p" in /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;; esac
+  [ -n "\$UHOME" ] || return 1
+  case "\$p" in "\$UHOME"|"\$UHOME/Library"|"\$UHOME/Library/Application Support"|"\$UHOME/Documents"|"\$UHOME/Desktop"|"\$UHOME/Downloads"|"\$UHOME/Applications") return 1 ;; esac
+}
 REMOVE_DATA=0; [ "\${1:-}" = "--remove-data" ] && REMOVE_DATA=1
 # stop any Wine first
 WS="\$(find "\$ROOT/wine" -type f -name wineserver -path '*/bin/*' 2>/dev/null | head -1)"
@@ -441,8 +453,8 @@ launchctl bootout system/com.rushautoworks.racestudio3.bridge 2>/dev/null || tru
 # /Applications/AiM alive — the folder is exclusively ours (apps + .command). (A previous
 # \`( sleep 2; rm -rf "\$APPS" ) &\` was killed when the admin \`do shell script\` returned, so
 # /Applications/AiM was left behind.)
-rm -rf "\$ROOT" "\$APPS" 2>/dev/null || true
-[ "\$REMOVE_DATA" = 1 ] && rm -rf "\$DATA" 2>/dev/null || true
+for d in "\$ROOT" "\$APPS"; do removable "\$d" && rm -rf "\$d" 2>/dev/null; done
+[ "\$REMOVE_DATA" = 1 ] && removable "\$DATA" && rm -rf "\$DATA" 2>/dev/null || true
 echo "Removed RaceStudio 3.\${REMOVE_DATA:+ (data removed)}"
 UNINST
   chmod +x "$f"
@@ -500,7 +512,7 @@ do_reinstall() {
       ui_warn "Reinstall will replace RaceStudio 3 $reinstall_ver with the version this app ships ($RS3_PINNED_VER)."
     fi
   fi
-  rm -rf "$WINE_ROOT" "$PREFIX" || die "Couldn't remove the old Wine install. Quit RaceStudio 3 and try again."
+  rm_rf_checked "$WINE_ROOT" "$PREFIX" || die "Couldn't remove the old Wine install. Quit RaceStudio 3 and try again."
   ledger_reset_for_reinstall
   WINE_BIN=""
   run_all
@@ -594,7 +606,7 @@ do_uninstall() {
     "$INSTALL_ROOT/bin/uninstall.sh" "$@"
   else
     wineserver_kill 2>/dev/null || true
-    rm -rf "$INSTALL_ROOT" "$APPS_DIR" 2>/dev/null || true   # whole AiM folder, incl .DS_Store/Icon
+    rm_rf_checked "$INSTALL_ROOT" "$APPS_DIR" 2>/dev/null || true   # whole AiM folder, incl .DS_Store/Icon
     ui_say "Removed RaceStudio 3 (data in $DATA_DIR kept)."
   fi
 }
