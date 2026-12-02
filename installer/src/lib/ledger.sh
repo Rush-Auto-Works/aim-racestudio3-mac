@@ -76,6 +76,45 @@ ledger_reset_for_reinstall() {
   prune_old_installers
 }
 
+# path_is_removable PATH : true only for an absolute path at least two folders deep, with no "."
+# or ".." parts, that sits in a RaceStudio 3 folder (a RaceStudio3, AiM or AIM_SPORT folder, or a
+# "RaceStudio 3" app), and is not a system folder or one of the user's top-level folders. Matching
+# ignores case, as APFS does. Every rm -rf on an install or data path goes through rm_rf_checked,
+# so an empty or wrong variable can't expand to "/", the home folder, or ~/Documents.
+path_is_removable() {
+  local p h
+  p="$(printf '%s' "$1" | tr -s / | tr '[:upper:]' '[:lower:]')"
+  h="$(printf '%s' "${HOME:-}" | tr -s / | tr '[:upper:]' '[:lower:]')"; h="${h%/}"
+  while [ "${#p}" -gt 1 ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+  case "$p" in
+    /*/*) ;;
+    *) return 1 ;;
+  esac
+  case "$p/" in */../*|*/./*) return 1 ;; esac
+  case "$p/" in
+    */racestudio3/*|*/aim/*|*/aim_sport/*|*/*"racestudio 3"*.app/*) ;;
+    *) return 1 ;;
+  esac
+  case "$p" in
+    /applications|/users|/library|/system|/private|/tmp|/var|/volumes|/opt|/usr) return 1 ;;
+  esac
+  [ -n "$h" ] || return 1
+  case "$p" in
+    "$h"|"$h/library"|"$h/library/application support"|"$h/documents"|"$h/desktop"|"$h/downloads"|"$h/applications") return 1 ;;
+  esac
+  return 0
+}
+
+# rm_rf_checked PATH... : rm -rf, but refuses (and deletes nothing) if any path fails
+# path_is_removable.
+rm_rf_checked() {
+  local p
+  for p in "$@"; do
+    path_is_removable "$p" || { ui_warn "Refusing to delete '$p': not a RaceStudio 3 folder."; return 1; }
+  done
+  rm -rf "$@"
+}
+
 # Cache cleanup never deletes: it moves items to the user's Trash, so a wrong call can be put back.
 # It only runs inside the app's own ".../Library/Application Support/RaceStudio3" folder, and with
 # no trash command (macOS before 15) it leaves everything where it is.

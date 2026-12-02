@@ -110,7 +110,7 @@ data_relocate_safe() {
   # (a) SRC already the symlink. Adopt only if it points at the CURRENT DST (stale-target guard).
   if [ -L "$SRC" ]; then
     if [ "$(readlink "$SRC")" = "$DST" ]; then
-      rm -rf "$GONE" 2>/dev/null || true        # post-rename-crash leftover hygiene
+      rm_rf_checked "$GONE" || true        # post-rename-crash leftover hygiene
       ledger_mark data; return 0
     fi
     ui_warn "user/ symlink points to a stale data dir; replacing"
@@ -121,7 +121,7 @@ data_relocate_safe() {
   if [ -L "$TMPLINK" ]; then
     if [ "$(readlink "$TMPLINK")" = "$DST" ] && [ ! -e "$SRC" ]; then
       mv -f "$TMPLINK" "$SRC"                     # atomic completion of the swap
-      rm -rf "$GONE" 2>/dev/null || true
+      rm_rf_checked "$GONE" || true
       ledger_mark data; return 0
     fi
     rm -f "$TMPLINK"                              # stale/ambiguous -> discard, rebuild
@@ -132,7 +132,7 @@ data_relocate_safe() {
   if [ ! -e "$SRC" ] && [ -d "$GONE" ]; then
     ln -s "$DST" "$TMPLINK"
     mv -f "$TMPLINK" "$SRC"
-    rm -rf "$GONE" 2>/dev/null || true
+    rm_rf_checked "$GONE" || true
     ledger_mark data; return 0
   fi
 
@@ -167,11 +167,11 @@ data_relocate_safe() {
   ledger_mark data.copied
 
   # 2. atomically replace SRC (real dir) with a symlink -> DST. Only the disposable GONE is deleted.
-  rm -rf "$GONE" 2>/dev/null || true     # hygiene: a leftover GONE must not make mv nest inside it
+  rm_rf_checked "$GONE" || true     # hygiene: a leftover GONE must not make mv nest inside it
   mv "$SRC" "$GONE"                       # SRC.gone is disposable: every file already in DST
   ln -s "$DST" "$TMPLINK"
   mv -f "$TMPLINK" "$SRC"                  # ATOMIC: SRC is now the symlink
-  rm -rf "$GONE" 2>/dev/null || true
+  rm_rf_checked "$GONE" || true
   ledger_mark data.symlinked
   ledger_mark data
   return 0
@@ -366,7 +366,7 @@ import_config_archive() {
       # A half-written config directory in cfgs/ is worse than none: RS3 lists it and the next
       # attempt sees the name as taken. _cfg_free_name guaranteed this path did not exist before
       # the copy, so removing it can only take back what this run just made.
-      rm -rf "$cfgs/$name"
+      [ -n "$name" ] && rm_rf_checked "$cfgs/$name"
       failed=$((failed+1))
       ui_warn "couldn't copy configuration $base"
     fi
