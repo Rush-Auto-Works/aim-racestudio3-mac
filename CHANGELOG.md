@@ -15,11 +15,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 - **Safer removal.** Before the installer, reinstall or uninstall removes a folder, it checks the
-  path. It only removes folders inside a RaceStudio 3 folder (`RaceStudio3`, `AiM`, `AIM_SPORT`, or a
-  RaceStudio 3 app), and never your home folder or its Documents, Desktop, Downloads, Library or
-  Applications folders. Uninstall checks every folder before it stops anything; if one is refused,
-  nothing is removed and it says why. A partly failed removal is reported instead of being shown as
-  a full success.
+  path. The path must include a RaceStudio 3 folder (`RaceStudio3`, `AiM`, `AIM_SPORT`, or a
+  RaceStudio 3 app), and it is never your home folder or its Documents, Desktop, Downloads, Library
+  or Applications folders. Uninstall checks every folder before it stops anything; if one is refused,
+  nothing is removed and it says why.
 
 ## [3.85.18-2] — 2026-12-02
 

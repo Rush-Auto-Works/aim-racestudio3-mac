@@ -40,7 +40,7 @@ assert_true "grep -Fq 'launchctl bootout system/$LABEL' '$U'"        "boots out 
 assert_true "grep -q 'wineserver' '$U' || true; grep -q 'rm -rf' '$U'" "still removes the engine"
 # bootout must precede the rm that deletes the daemon binary (stop before delete)
 bo="$(grep -n 'launchctl bootout' "$U" | head -1 | cut -d: -f1)"
-rmln="$(grep -n '^rm -rf "\$@"' "$U" | head -1 | cut -d: -f1)"
+rmln="$(grep -n 'rm -rf "\$@"' "$U" | head -1 | cut -d: -f1)"
 assert_true "[ -n '$bo' ] && [ -n '$rmln' ] && [ '$bo' -lt '$rmln' ]"  "bootout runs before the engine rm"
 # the generated script must be valid bash
 assert_true "bash -n '$U'"                                            "generated uninstall.sh parses"

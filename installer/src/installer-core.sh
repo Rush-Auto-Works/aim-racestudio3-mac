@@ -460,8 +460,9 @@ launchctl bootout system/com.rushautoworks.racestudio3.bridge 2>/dev/null || tru
 # /Applications/AiM alive — the folder is exclusively ours (apps + .command). (A previous
 # \`( sleep 2; rm -rf "\$APPS" ) &\` was killed when the admin \`do shell script\` returned, so
 # /Applications/AiM was left behind.)
-rm -rf "\$@" 2>/dev/null || echo "Some RaceStudio 3 files couldn't be removed." >&2
-if [ "\$REMOVE_DATA" = 1 ]; then echo "Removed RaceStudio 3 (data removed)."; else echo "Removed RaceStudio 3."; fi
+if ! rm -rf "\$@" 2>/dev/null; then echo "Removed RaceStudio 3, but some files couldn't be removed."
+elif [ "\$REMOVE_DATA" = 1 ]; then echo "Removed RaceStudio 3 (data removed)."
+else echo "Removed RaceStudio 3."; fi
 UNINST
   chmod +x "$f"
 }
@@ -611,9 +612,9 @@ do_uninstall() {
   if [ -x "$INSTALL_ROOT/bin/uninstall.sh" ]; then
     "$INSTALL_ROOT/bin/uninstall.sh" "$@"
   else
-    wineserver_kill 2>/dev/null || true
     path_is_removable "$INSTALL_ROOT" && path_is_removable "$APPS_DIR" \
       || die "Refusing to remove '$INSTALL_ROOT' or '$APPS_DIR': not a RaceStudio 3 folder. Nothing was removed."
+    wineserver_kill 2>/dev/null || true
     rm -rf "$INSTALL_ROOT" "$APPS_DIR" 2>/dev/null || true   # whole AiM folder, incl .DS_Store/Icon
     ui_say "Removed RaceStudio 3 (data in $DATA_DIR kept)."
   fi
