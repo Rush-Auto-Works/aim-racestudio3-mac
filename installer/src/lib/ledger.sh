@@ -81,13 +81,14 @@ ledger_reset_for_reinstall() {
 # on a path built from a variable goes through rm_rf_checked, so an empty or wrong variable can
 # never expand to "/", the home folder, or ~/Documents.
 path_is_removable() {
-  local p="$1" h="${HOME%/}"
+  local p h
+  p="$(printf '%s' "$1" | tr -s /)"; h="$(printf '%s' "${HOME:-}" | tr -s /)"; h="${h%/}"
   while [ "${#p}" -gt 1 ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
   case "$p" in
     /*/*) ;;
     *) return 1 ;;
   esac
-  case "$p/" in */../*|*/./*|*//*) return 1 ;; esac
+  case "$p/" in */../*|*/./*) return 1 ;; esac
   case "$p" in
     /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;;
   esac

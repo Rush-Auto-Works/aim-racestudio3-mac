@@ -426,14 +426,14 @@ write_uninstall_script() {
 ROOT="$INSTALL_ROOT"
 APPS="$APPS_DIR"
 DATA="$DATA_DIR"
-UHOME="${HOME%/}"
+UHOME="$(printf '%s' "${HOME:-}" | tr -s /)"; UHOME="\${UHOME%/}"
 # Runs as admin, so it refuses any path that is empty, relative, shallow, has . or .. parts, or is
 # a system folder or one of the user's top-level folders (same rule as lib/ledger.sh).
 removable() {
-  local p="\$1"
+  local p; p="\$(printf '%s' "\$1" | tr -s /)"
   while [ "\${#p}" -gt 1 ] && [ "\${p%/}" != "\$p" ]; do p="\${p%/}"; done
   case "\$p" in /*/*) ;; *) return 1 ;; esac
-  case "\$p/" in */../*|*/./*|*//*) return 1 ;; esac
+  case "\$p/" in */../*|*/./*) return 1 ;; esac
   case "\$p" in /Applications|/Users|/Library|/System|/private|/tmp|/var|/Volumes|/opt|/usr) return 1 ;; esac
   [ -n "\$UHOME" ] || return 1
   case "\$p" in "\$UHOME"|"\$UHOME/Library"|"\$UHOME/Library/Application Support"|"\$UHOME/Documents"|"\$UHOME/Desktop"|"\$UHOME/Downloads"|"\$UHOME/Applications") return 1 ;; esac
