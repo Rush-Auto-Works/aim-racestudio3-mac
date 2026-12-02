@@ -216,6 +216,8 @@ printf 'pinned-payload' > "$PR_DEDUP"
 run_prune
 [ ! -e "$PR_OLD" ] && [ ! -e "$PR_SUP/wine" ] && ok "prune: runs when only a dedup-named current installer is cached" || bad "prune: skipped with a dedup-named installer"
 [ -e "$PR_DEDUP" ] && ok "prune: keeps the dedup-named current installer" || bad "prune: removed the dedup-named installer"
+grep -qF 'quoted form of (dest & ".partial")' "$SRC_DIR/RaceStudio3.applescript" \
+  && ok "picker stages its installer copy outside the prune glob" || bad "picker copies straight to the cache name"
 grep -qF 'quoted form of corePath() & " prune' "$SRC_DIR/RaceStudio3.applescript" \
   && ok "applet runs the prune on launch" || bad "applet never runs the prune"
 

@@ -436,7 +436,9 @@ on handleNeeds(coreScript, out)
 		set fp to POSIX path of f
 		set cache to (POSIX path of (path to application support folder from user domain)) & "RaceStudio3/installer/"
 		set dest to cache & (do shell script "basename " & quoted form of fp)
-		do shell script "mkdir -p " & quoted form of cache & " && ditto " & quoted form of fp & " " & quoted form of dest
+		-- Stage the copy outside the cache-prune glob (RaceStudio3-64_*.exe), then rename it into place,
+		-- so a launch-time prune can never see, and delete, a half-copied installer.
+		do shell script "mkdir -p " & quoted form of cache & " && ditto " & quoted form of fp & " " & quoted form of (dest & ".partial") & " && mv -f " & quoted form of (dest & ".partial") & " " & quoted form of dest
 		setConfig(coreScript, "INSTALLER_EXE", dest)
 	else if out contains "NEEDS_CONFIRM: " then
 		set b to button returned of (display dialog "Please confirm to continue." buttons {"Cancel", "Continue"} default button "Continue" with icon caution)
