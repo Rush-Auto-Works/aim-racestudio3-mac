@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.85.18-3] — 2026-12-02
+
+- Same RaceStudio 3 (3.85.18) and Wine (11.21) as 3.85.18-2.
 - **Safer removal.** Before the installer, reinstall or uninstall removes a folder, it checks the
   path. The path must include a RaceStudio 3 folder (`RaceStudio3`, `AiM`, `AIM_SPORT`, or a
   RaceStudio 3 app), and it is never your home folder or its Documents, Desktop, Downloads, Library
