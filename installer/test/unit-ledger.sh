@@ -144,6 +144,34 @@ assert_file  "$INSTALLER_CACHE/$RS3_PINNED_FILE"
 assert_false "ui_recall INSTALLER_EXE" "reset: forgets the external path after copying it in"
 rm -rf "$EXT_DIR" "$INSTALLER_CACHE"/*.exe
 
+# --- prune_install_cache: a finished install keeps only what a reinstall needs ------------------
+# Every DMG upgrade used to leave the previous RS3 installer (~300 MB each) and, once the app
+# bundled Wine, the old downloaded engine (684 MB) behind: 3.5 GB on a long-time install.
+printf 'pinned-payload' > "$INSTALLER_CACHE/$RS3_PINNED_FILE"
+RS3_PINNED_SIZE="$(file_size "$INSTALLER_CACHE/$RS3_PINNED_FILE")"; RS3_PINNED_SHA256="$(sha256 "$INSTALLER_CACHE/$RS3_PINNED_FILE")"
+OLD1="$INSTALLER_CACHE/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"; : > "$OLD1"
+OLD2="$INSTALLER_CACHE/RaceStudio3-64_38502_000000_000000_20261102_040502.exe"; : > "$OLD2"
+TARBALL="$INSTALLER_CACHE/wine-staging-11.9-osx64.tar.xz"; : > "$TARBALL"
+mkdir -p "$INSTALL_ROOT/wine/Wine Staging.app/Contents/Resources/wine/bin"
+BUNDLED="$(dirname "$INSTALL_ROOT")/App.app/wine/bin"; mkdir -p "$BUNDLED"
+printf '#!/bin/sh\n' > "$BUNDLED/wine"; chmod +x "$BUNDLED/wine"
+
+RS3_WINE_BIN="" prune_install_cache
+assert_file   "$INSTALLER_CACHE/$RS3_PINNED_FILE"
+assert_absent "$OLD1"
+assert_absent "$OLD2"
+assert_file   "$TARBALL"
+assert_true   "[ -d \"$INSTALL_ROOT/wine\" ]" "prune: a downloaded-Wine install keeps its engine and tarball"
+
+RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache
+assert_file   "$INSTALLER_CACHE/$RS3_PINNED_FILE"
+assert_absent "$TARBALL"
+assert_false  "[ -e \"$INSTALL_ROOT/wine\" ]" "prune: a bundled-Wine install drops the old downloaded engine"
+assert_true   "[ -x \"$BUNDLED/wine\" ]" "prune: never touches the bundled Wine"
+assert_eq "$(ui_recall DATA_DIR)" "$DATA_DIR" "prune: keeps the user's chosen data folder"
+rm -rf "$BUNDLED" "$INSTALLER_CACHE"/*.exe
+RS3_PINNED_SIZE="$_SAVED_SIZE"; RS3_PINNED_SHA256="$_SAVED_SHA"
+
 # adopt_local_installer never clobbers a good cache entry when its copy fails.
 printf 'pinned-payload' > "$INSTALLER_CACHE/$RS3_PINNED_FILE"
 assert_eq "$(adopt_local_installer "$(dirname "$INSTALLER_CACHE")/missing/$RS3_PINNED_FILE")" \

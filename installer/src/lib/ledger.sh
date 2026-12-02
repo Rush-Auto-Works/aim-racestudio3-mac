@@ -73,11 +73,28 @@ ledger_reset_for_reinstall() {
     adopt_local_installer "$pre" >/dev/null
   fi
   ui_forget INSTALLER_EXE
+  prune_old_installers
+}
+
+# prune_old_installers : delete every cached RS3 installer except the current pin. Same bar as
+# acquire-installer, so a GUI-picked "… (1).exe" with the right sha stays too.
+prune_old_installers() {
   local f
   for f in "$INSTALLER_CACHE"/RaceStudio3-64_*.exe; do
     [ -e "$f" ] || continue
-    # Same bar as acquire-installer, so a GUI-picked "… (1).exe" with the right sha stays too.
     verify_local_asset "$f" "$RS3_PINNED_FILE" "$RS3_PINNED_SIZE" "$RS3_PINNED_SHA256" && continue
     rm -f "$f" 2>/dev/null || true
   done
+}
+
+# prune_install_cache : after a finished install, keep only what a reinstall needs. Every DMG
+# upgrade left the previous installer behind (~300 MB each), and installs from before the app
+# bundled Wine keep a downloaded engine (684 MB) and its tarball that nothing uses any more. The
+# engine and tarball only go when this run uses a bundled Wine outside INSTALL_ROOT/wine.
+prune_install_cache() {
+  prune_old_installers
+  [ -n "${RS3_WINE_BIN:-}" ] && [ -x "$RS3_WINE_BIN" ] || return 0
+  case "$RS3_WINE_BIN" in "$INSTALL_ROOT/wine/"*) return 0 ;; esac
+  rm -f "$INSTALLER_CACHE"/wine-*.tar.xz 2>/dev/null || true
+  rm -rf "$INSTALL_ROOT/wine" 2>/dev/null || true
 }
