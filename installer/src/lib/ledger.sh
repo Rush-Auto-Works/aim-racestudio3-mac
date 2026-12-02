@@ -76,14 +76,39 @@ ledger_reset_for_reinstall() {
   prune_old_installers
 }
 
-# prune_old_installers : delete every cached RS3 installer except the current pin. Same bar as
+# Cache cleanup never deletes: it moves items to the user's Trash, so a wrong call can be put back.
+# It only runs inside the app's own ".../Library/Application Support/RaceStudio3" folder, and with
+# no trash command (macOS before 15) it leaves everything where it is.
+prune_root_ok() {
+  case "$INSTALL_ROOT" in
+    /*/Library/"Application Support"/RaceStudio3) ;;
+    *) return 1 ;;
+  esac
+  case "$INSTALL_ROOT" in *..*) return 1 ;; esac
+  [ "$INSTALLER_CACHE" = "$INSTALL_ROOT/installer" ] || return 1
+  [ -d "$INSTALL_ROOT" ] && [ ! -L "$INSTALL_ROOT" ] || return 1
+  [ -d "$INSTALLER_CACHE" ] && [ ! -L "$INSTALLER_CACHE" ] || return 1
+  [ -x "${RS3_TRASH_BIN:-/usr/bin/trash}" ]
+}
+
+# trash_cache_item PATH : move one direct child of INSTALL_ROOT or INSTALLER_CACHE to the Trash.
+# A symlink, a missing path, or anything elsewhere is left alone.
+trash_cache_item() {
+  local p="$1"
+  [ -e "$p" ] && [ ! -L "$p" ] || return 0
+  case "$(dirname "$p")" in "$INSTALL_ROOT"|"$INSTALLER_CACHE") ;; *) return 0 ;; esac
+  "${RS3_TRASH_BIN:-/usr/bin/trash}" "$p" >/dev/null 2>&1 || true
+}
+
+# prune_old_installers : trash every cached RS3 installer except the current pin. Same bar as
 # acquire-installer, so a GUI-picked "… (1).exe" with the right sha stays too.
 prune_old_installers() {
+  prune_root_ok || return 0
   local f
   for f in "$INSTALLER_CACHE"/RaceStudio3-64_*.exe; do
-    [ -e "$f" ] || continue
+    [ -f "$f" ] || continue
     verify_local_asset "$f" "$RS3_PINNED_FILE" "$RS3_PINNED_SIZE" "$RS3_PINNED_SHA256" && continue
-    rm -f "$f" 2>/dev/null || true
+    trash_cache_item "$f"
   done
 }
 
@@ -95,6 +120,11 @@ prune_install_cache() {
   prune_old_installers
   [ -n "${RS3_WINE_BIN:-}" ] && [ -x "$RS3_WINE_BIN" ] || return 0
   case "$RS3_WINE_BIN" in "$INSTALL_ROOT/wine/"*) return 0 ;; esac
-  rm -f "$INSTALLER_CACHE"/wine-*.tar.xz 2>/dev/null || true
-  rm -rf "$INSTALL_ROOT/wine" 2>/dev/null || true
+  prune_root_ok || return 0
+  local f
+  for f in "$INSTALLER_CACHE"/wine-*.tar.xz; do
+    [ -f "$f" ] && trash_cache_item "$f"
+  done
+  find_wine_binary "$INSTALL_ROOT/wine" >/dev/null || return 0
+  trash_cache_item "$INSTALL_ROOT/wine"
 }

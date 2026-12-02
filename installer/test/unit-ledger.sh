@@ -153,6 +153,8 @@ OLD1="$INSTALLER_CACHE/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"; 
 OLD2="$INSTALLER_CACHE/RaceStudio3-64_38502_000000_000000_20261102_040502.exe"; : > "$OLD2"
 TARBALL="$INSTALLER_CACHE/wine-staging-11.9-osx64.tar.xz"; : > "$TARBALL"
 mkdir -p "$INSTALL_ROOT/wine/Wine Staging.app/Contents/Resources/wine/bin"
+printf '#!/bin/sh\n' > "$INSTALL_ROOT/wine/Wine Staging.app/Contents/Resources/wine/bin/wine"
+chmod +x "$INSTALL_ROOT/wine/Wine Staging.app/Contents/Resources/wine/bin/wine"
 BUNDLED="$(dirname "$INSTALL_ROOT")/App.app/wine/bin"; mkdir -p "$BUNDLED"
 printf '#!/bin/sh\n' > "$BUNDLED/wine"; chmod +x "$BUNDLED/wine"
 
@@ -169,6 +171,50 @@ assert_absent "$TARBALL"
 assert_false  "[ -e \"$INSTALL_ROOT/wine\" ]" "prune: a bundled-Wine install drops the old downloaded engine"
 assert_true   "[ -x \"$BUNDLED/wine\" ]" "prune: never touches the bundled Wine"
 assert_eq "$(ui_recall DATA_DIR)" "$DATA_DIR" "prune: keeps the user's chosen data folder"
+assert_true "in_test_trash wine" "prune: the old engine went to the Trash, not rm"
+assert_true "in_test_trash $(basename "$OLD1")" "prune: an old installer went to the Trash, not rm"
+assert_true "in_test_trash $(basename "$TARBALL")" "prune: the tarball went to the Trash, not rm"
+
+# --- prune guards: nothing outside the app's own folder, no symlinks, no trash command ------------
+# Each case puts an old installer and an engine at the root it hands the prune, then checks both
+# are still there.
+prune_fixture_at() {
+  mkdir -p "$1/installer" "$1/wine/bin"
+  : > "$1/installer/RaceStudio3-64_38326_000000_000000_20260613_071826.exe"
+  printf '#!/bin/sh\n' > "$1/wine/bin/wine"; chmod +x "$1/wine/bin/wine"
+}
+prune_left_at() { [ -e "$1/installer/RaceStudio3-64_38326_000000_000000_20260613_071826.exe" ] && [ -x "$1/wine/bin/wine" ]; }
+prune_at() { ( INSTALL_ROOT="$1"; INSTALLER_CACHE="$2"; RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache ); }
+OTHER="$SANDBOX/home/Library/Application Support/OtherApp"; prune_fixture_at "$OTHER"
+prune_at "$OTHER" "$OTHER/installer"
+assert_true "prune_left_at \"$OTHER\"" "prune guard: a root that is not .../RaceStudio3 trashes nothing"
+NOLIB="$SANDBOX/RaceStudio3"; prune_fixture_at "$NOLIB"
+prune_at "$NOLIB" "$NOLIB/installer"
+assert_true "prune_left_at \"$NOLIB\"" "prune guard: a RaceStudio3 folder outside Library/Application Support trashes nothing"
+prune_fixture_at "$INSTALL_ROOT"
+prune_at "$INSTALL_ROOT/../RaceStudio3" "$INSTALL_ROOT/../RaceStudio3/installer"
+assert_true "prune_left_at \"$INSTALL_ROOT\"" "prune guard: a root with .. trashes nothing"
+prune_fixture_at "$OTHER"
+prune_at "$INSTALL_ROOT" "$OTHER/installer"
+assert_true "prune_left_at \"$OTHER\" && prune_left_at \"$INSTALL_ROOT\"" "prune guard: a cache outside INSTALL_ROOT trashes nothing"
+( RS3_TRASH_BIN="$SANDBOX/no-such-trash"; RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache )
+assert_true "prune_left_at \"$INSTALL_ROOT\"" "prune guard: no trash command means nothing is removed"
+# A symlinked engine folder: the link stays and its target is never touched.
+mv "$INSTALL_ROOT/wine" "$SANDBOX/linked-wine"; ln -s "$SANDBOX/linked-wine" "$INSTALL_ROOT/wine"
+RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache
+assert_true "[ -L \"$INSTALL_ROOT/wine\" ] && [ -x \"$SANDBOX/linked-wine/bin/wine\" ]" "prune guard: a symlinked wine folder and its target are left alone"
+rm -f "$INSTALL_ROOT/wine"; mv "$SANDBOX/linked-wine" "$INSTALL_ROOT/wine"
+# A symlinked installer: the link stays and the file it points at is never touched.
+EXT_OLD="$SANDBOX/user-file.exe"; : > "$EXT_OLD"
+ln -s "$EXT_OLD" "$INSTALLER_CACHE/RaceStudio3-64_38339_000000_000000_20260716_190217.exe"
+RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache
+assert_true "[ -L \"$INSTALLER_CACHE/RaceStudio3-64_38339_000000_000000_20260716_190217.exe\" ] && [ -e \"$EXT_OLD\" ]" "prune guard: a symlinked installer and its target are left alone"
+rm -f "$INSTALLER_CACHE/RaceStudio3-64_38339_000000_000000_20260716_190217.exe"
+# A wine folder with no Wine engine in it is not ours to clean.
+mkdir -p "$INSTALL_ROOT/wine/bin"; : > "$INSTALL_ROOT/wine/bin/notes.txt"
+RS3_WINE_BIN="$BUNDLED/wine" prune_install_cache
+assert_file "$INSTALL_ROOT/wine/bin/notes.txt"
+rm -rf "$INSTALL_ROOT/wine" "$OTHER" "$NOLIB"
 rm -rf "$BUNDLED" "$INSTALLER_CACHE"/*.exe
 RS3_PINNED_SIZE="$_SAVED_SIZE"; RS3_PINNED_SHA256="$_SAVED_SHA"
 

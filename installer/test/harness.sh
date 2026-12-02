@@ -17,7 +17,15 @@ trap 'rm -rf "$SANDBOX" 2>/dev/null || true' EXIT
 for m in ui net wine ledger data preflight; do . "$SRC_DIR/lib/$m.sh"; done
 
 # Redirect every install location into the sandbox so nothing real is touched.
-APP_SUPPORT="$SANDBOX/app-support"
+# The cache prune only acts on a real ".../Library/Application Support/RaceStudio3" root, and moves
+# files with RS3_TRASH_BIN: a stub here, so tests never fill the real Trash.
+APP_SUPPORT="$SANDBOX/home/Library/Application Support/RaceStudio3"
+TEST_TRASH="$SANDBOX/Trash"; mkdir -p "$TEST_TRASH"
+export RS3_TRASH_BIN="$SANDBOX/trash-stub"
+printf '#!/bin/sh
+d="$(mktemp -d "%s/item.XXXXXX")" && mv "$1" "$d/"
+' "$TEST_TRASH" > "$RS3_TRASH_BIN"
+chmod +x "$RS3_TRASH_BIN"
 INSTALL_ROOT="$APP_SUPPORT"
 PREFIX="$INSTALL_ROOT/prefix"
 WINE_ROOT="$INSTALL_ROOT/wine"
@@ -26,6 +34,8 @@ CONFIG_ENV="$STATE_DIR/config.env"
 INSTALLER_CACHE="$INSTALL_ROOT/installer"
 DATA_DIR="$SANDBOX/Documents/AIM_SPORT"
 mkdir -p "$STATE_DIR" "$INSTALLER_CACHE"
+# in_test_trash NAME : true when an item called NAME was moved to the stub Trash.
+in_test_trash() { [ -n "$(find "$TEST_TRASH" -mindepth 2 -maxdepth 2 -name "$1" 2>/dev/null)" ]; }
 
 # ---- assertions ----------------------------------------------------------------------------
 _T_PASS=0; _T_FAIL=0; _T_NAME="${_T_NAME:-test}"
