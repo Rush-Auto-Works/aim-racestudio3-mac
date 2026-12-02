@@ -179,8 +179,12 @@ RS3_APP_SUPPORT="$SBX/app-support" RS3_APPS_DIR="$SBX/Applications" RS3_DATA_DIR
 # delete that installer while an acquire is still copying it. The core reads a fixed pins.env, so
 # run a copy of src/ with pins that match a small fixture.
 PR_SRC="$SBX/prune-src"; cp -R "$SRC_DIR" "$PR_SRC"
-PR_SUP="$SBX/prune-support"; PR_BUNDLE="$SBX/prune-app/wine/bin"
-mkdir -p "$PR_SUP/installer" "$PR_SUP/wine/bin" "$PR_BUNDLE"
+PR_SUP="$SBX/prune-home/Library/Application Support/RaceStudio3"; PR_BUNDLE="$SBX/prune-app/wine/bin"
+mkdir -p "$PR_SUP/installer" "$PR_SUP/wine/bin" "$PR_BUNDLE" "$SBX/Trash"
+pr_engine() { mkdir -p "$PR_SUP/wine/bin"; printf '#!/bin/sh\n' > "$PR_SUP/wine/bin/wine"; chmod +x "$PR_SUP/wine/bin/wine"; }
+pr_engine
+export RS3_TRASH_BIN="$SBX/trash-stub"
+printf '#!/bin/sh\nd="$(mktemp -d "%s/Trash/item.XXXXXX")" && mv "$1" "$d/"\n' "$SBX" > "$RS3_TRASH_BIN"; chmod +x "$RS3_TRASH_BIN"
 printf '#!/bin/sh\n' > "$PR_BUNDLE/wine"; chmod +x "$PR_BUNDLE/wine"
 PR_PIN_NAME="$(sed -nE 's/^RS3_PINNED_FILE="(.*)"/\1/p' "$SRC_DIR/pins.env")"
 PR_PIN="$PR_SUP/installer/$PR_PIN_NAME"
@@ -206,9 +210,10 @@ run_prune
 [ -e "$PR_PIN" ] && ok "prune: keeps the current installer" || bad "prune: removed the current installer"
 [ ! -e "$PR_SUP/wine" ] && ok "prune: drops the unused downloaded engine on launch" || bad "prune: downloaded engine survived"
 [ -x "$PR_BUNDLE/wine" ] && ok "prune: bundled Wine untouched" || bad "prune: bundled Wine removed"
+[ -n "$(find "$SBX/Trash" -mindepth 2 -maxdepth 2 -name wine)" ] && ok "prune: the engine went to the Trash" || bad "prune: the engine was not trashed"
 # Only a browser-dedup copy of the current installer is cached: still a verified pin, so prune runs.
 PR_DEDUP="$PR_SUP/installer/${PR_PIN_NAME%.exe} (1).exe"; mv "$PR_PIN" "$PR_DEDUP"
-: > "$PR_OLD"; mkdir -p "$PR_SUP/wine/bin"
+: > "$PR_OLD"; pr_engine
 printf 'pinned-pay' > "$PR_DEDUP"
 run_prune
 [ -e "$PR_OLD" ] && [ -d "$PR_SUP/wine" ] && [ -e "$PR_DEDUP" ] && ok "prune: waits while a dedup-named copy is partial" || bad "prune: pruned during a partial dedup copy"

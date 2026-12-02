@@ -19,7 +19,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Same RaceStudio 3 (3.85.18) and Wine (11.21) as 3.85.18-1.
 - **Frees disk space.** Each update used to leave the previous RaceStudio 3 installer behind (about
   300 MB each), and installs from before the app carried its own engine kept an unused 684 MB copy.
-  The app now removes both when it opens, keeping only the installer for the current version. The
+  The app now moves both to the Trash when it opens (macOS 15 and later; older macOS leaves them in
+  place), keeping only the installer for the current version. Empty the Trash to get the space
+  back, or use Put Back if you want a file again. The cleanup only touches RaceStudio 3's own
+  folder in Application Support. The
   app itself is about 195 MB smaller: it no longer ships Wine's GStreamer media framework, which
   RaceStudio 3 doesn't use. Lap-compare video and resource downloads were tested on this build.
 
